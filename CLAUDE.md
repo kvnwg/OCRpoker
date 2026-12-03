@@ -22,7 +22,8 @@ Read `MANAGER.md` (state + rules) first if you are the manager session.
   engines (tesseract, rapidocr), validate (normalize, gate, calibration), pipeline,
   temporal (video consensus), quality (IQA), data (manifest, split, synth), augment,
   eval (metrics, runner, ablation, failures, textdet, profiler), tracking, checkpoint, cli,
-  physical (marker deck, ingest, sealed hold-out, replay; see docs/PHYSICAL_TESTING.md).
+  physical (marker deck, ingest, sealed hold-out, replay, capture-statistics calibration;
+  see docs/PHYSICAL_TESTING.md).
 - `configs/` — pipelines, synth, augment, ablation, promotions.yaml.
 - `tests/unit` (fast), `tests/regression` (frozen benchmark in `tests/regression/frozen`).
 

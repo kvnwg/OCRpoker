@@ -491,8 +491,8 @@ def slideshow_html(manifest: dict[str, Any]) -> str:
                           "ring_px": manifest["card_geometry"]["ring_px"]},
         "slides": {str(s["code"]): {"src": s["image"], "kind": s["kind"], "family": s.get("family")}
                    for s in manifest["slides"]},
-        "geom": {fid: {"ring_rect": f["geometry"]["ring_rect"], "ring_px": f["geometry"]["ring_px"]}
-                 for fid, f in manifest["families"].items()},
+        "geom": {fid: {"ring_rect": f["geometry"]["ring_rect"], "ring_px": f["geometry"]["ring_px"],
+                       "tag_px": f["geometry"]["tag_px"]} for fid, f in manifest["families"].items()},
         "blocks": [{k: b[k] for k in ("name", "mode", "nominal", "twins", "instructions", "items", "title_code",
                                       "end_code", "interval_s", "cycles", "steps", "photos")} for b in manifest["blocks"]],
     }
@@ -599,8 +599,10 @@ function hud(text, code){
   const h = $("hud"); if (!text) { h.style.display = "none"; return; }
   const fam = D.slides[String(code)].family, g = D.geom[fam];
   const r = displayRect(), X0 = g.ring_rect[0], X1 = g.ring_rect[2], Y0 = g.ring_rect[1], bpx = g.ring_px;
-  h.style.fontSize = Math.max(8, bpx * 0.3 * r.s) + "px";
-  h.textContent = text; h.style.display = "block";
+  // the HUD must stay between the two top data tags (at 1/3 and 2/3) and out of their quiet zone
+  const gap = ((X1 - X0) / 3 - g.tag_px - (bpx - g.tag_px)) * r.s, fs = bpx * 0.3 * r.s;
+  h.style.fontSize = fs + "px"; h.textContent = text; h.style.display = "block";
+  if (h.offsetWidth > gap) h.style.fontSize = (fs * gap / h.offsetWidth) + "px";
   h.style.left = (r.ox + ((X0 + X1) / 2) * r.s - h.offsetWidth / 2) + "px";
   h.style.top = (r.oy + (Y0 + bpx / 2) * r.s - h.offsetHeight / 2) + "px";
 }

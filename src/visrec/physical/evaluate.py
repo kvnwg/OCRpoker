@@ -39,7 +39,7 @@ from ..tracking import Run
 from .alignment import Alignment, BlockSchedule
 from .holdout import load_holdout
 from .markers import polygon_visible_fraction, project
-from .replay import replay, replay_metrics
+from .replay import SEALED, replay, replay_metrics
 from .stats import cluster_bootstrap_ci, estimate_components, plan_kit
 
 MODES = ("oracle", "detect", "detect_masked", "twin_detect", "twin_oracle", "clean")
@@ -155,10 +155,10 @@ def mask_markers(img: np.ndarray, s: Sample) -> np.ndarray:
 
 # ----------------------------------------------------------------------------- helpers
 def _display_key(s: Sample) -> str:
-    m = (s.capture or {}).get("media") or {}
-    if m.get("kind") == "video":
-        return f"{m['file']}#step{m.get('step', s.frame_index)}"
-    return s.sample_id
+    """Bootstrap cluster = one slide's content within one capture: all frames of a display, every
+    cycle of a repeated slide and every retake of a photo share it (their outcomes are correlated)."""
+    cap = s.capture or {}
+    return f"{cap.get('capture_uid', s.session_id)}#{(cap.get('slide') or {}).get('code', s.sample_id)}"
 
 
 def _augment(rows: list[dict[str, Any]], by_id: dict[str, Sample]) -> list[dict[str, Any]]:
@@ -212,8 +212,8 @@ def _subset(samples: list[Sample], mode: str) -> list[Sample]:
         return [s for s in samples if kind(s) == "marker" and s.screen_quad is not None]
     if mode == "detect":
         return [s for s in samples if kind(s) == "marker"]
-    if mode == "detect_masked":
-        return [s for s in samples if kind(s) == "marker" and gt(s).get("ring_quad")]
+    if mode == "detect_masked":   # the ring must be located by this frame's own markers
+        return [s for s in samples if kind(s) == "marker" and gt(s).get("ring_quad") and gt(s).get("quad_source") == "markers"]
     if mode in ("twin_detect", "twin_oracle"):
         return [s for s in samples if kind(s) == "twin"]
     if mode == "clean":
@@ -275,6 +275,17 @@ class _FrameTruth:
                 self.geo[int(i)] = (float(t), int(c), H.reshape(3, 3))
             self.size = (int(z["width"]), int(z["height"]))
         self._times = np.array(sorted((v[0], k) for k, v in self.geo.items()) or np.zeros((0, 2)))
+        self.frame_times = None
+        if vid_rep.get("frame_index") and idx_path.exists():
+            z = np.load(idx_path)
+            if "times" in z.files:
+                self.frame_times = z["times"]
+
+    def time_of(self, i: int, t: float) -> float:
+        """The ingest time base (alignment was fitted on it), looked up by frame index."""
+        if self.frame_times is not None and 0 <= i < len(self.frame_times):
+            return float(self.frame_times[i])
+        return t
 
     def locate(self, t: float) -> tuple[Alignment | None, int | None, float | None]:
         for a in self.al:
@@ -316,8 +327,9 @@ class _FrameTruth:
         return self.ds.layouts[slide["layout_id"]]
 
     def score(self, i: int, t: float, rec: Any) -> tuple[int, int] | None:
-        if not self.ok or rec is None:
+        if not self.ok or rec is None or not hasattr(rec, "fields"):
             return None
+        t = self.time_of(i, t)
         a, j, ph = self.locate(t)
         if a is None:
             return None
@@ -489,6 +501,7 @@ def _replay_videos(ds: Dataset, ingest: dict[str, Any], deck: dict[str, Any] | N
     guard = float(deck["timing"]["guard_s"]) if deck else 0.25
     cfg = base.with_overrides(screen_mode=screen, name=f"{base.name}@replay_{screen}")
     pipe = RecognitionPipeline(cfg, engine=engine)
+    pipe_detect = RecognitionPipeline(base.with_overrides(screen_mode="detect"), engine=engine)
     for name, vr in (ingest.get("videos") or {}).items():
         rel = vr.get("file")
         if not rel or vr.get("error"):
@@ -503,18 +516,28 @@ def _replay_videos(ds: Dataset, ingest: dict[str, Any], deck: dict[str, Any] | N
             out[name] = {"status": "deck not found (pass --deck): replay needs its layouts and schedule"}
             continue
         truth = _FrameTruth(ds, deck, vr, holdout, session, guard, allow_test)
-        recs: dict[int, Any] = {}
+        if not truth.al:
+            out[name] = {"status": "no timed block aligned in this video (still-block or screen recording): not replayed"}
+            continue
+        n_detect = [0, 0]   # frames processed with natural detection / with marker geometry
 
         def process(img: np.ndarray, i: int, t: float) -> Any:
-            lay = truth.layout_for(t)
+            tt = truth.time_of(i, t)
+            slide = truth.slide_at(tt)
+            if slide is not None and not allow_test and holdout.is_heldout(session, slide["family"]):
+                return SEALED                     # sealed content is never recognised during development
+            lay = truth.layout_for(tt)
             if lay is None:
                 raise RuntimeError("no layout for this frame")
             quad = None
-            if screen == "oracle":
-                slide = truth.slide_at(t)
-                H = truth.geometry(i, t, slide["code"]) if slide else None
+            if screen == "oracle" and slide is not None:
+                H = truth.geometry(i, tt, slide["code"])
                 if H is not None:
                     quad = project(H, truth.deck["_geom"][slide["family"]].content_corners()).astype(np.float32)
+            if screen == "oracle" and quad is None:
+                n_detect[0] += 1                  # no marker geometry for this frame: natural detection
+                return pipe_detect.process(img, lay, f"{name}#{i}")
+            n_detect[1] += 1
             return pipe.process(img, lay, f"{name}#{i}", quad)
 
         res = replay(ds.root / rel, process, clock=clock, max_frames=max_frames)
@@ -525,6 +548,7 @@ def _replay_videos(ds: Dataset, ingest: dict[str, Any], deck: dict[str, Any] | N
                 scores[p.index] = sc
         m = replay_metrics(res, scores, window_s)
         m["config"] = cfg.name
+        m["frames_with_marker_geometry"], m["frames_with_natural_detection"] = n_detect[1], n_detect[0]
         m["screen"] = (screen + (" (marker geometry from ingest: measures the recognition stage in real time)"
                                  if screen == "oracle" else " (natural detection; biased by the marker ring)"))
         m["scoring"] = ("dev frames inside the guard band with marker geometry within 0.5 s; "

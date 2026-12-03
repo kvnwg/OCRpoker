@@ -1,0 +1,95 @@
+# Synthetic camera ranges calibrated from physical session sim-pk1-P0-20261203 (SIMULATED source: test only).
+# Written by `visrec physical calibrate`; default.yaml is unchanged. Review the report before use.
+seed: 20261203
+n_families: 8
+sessions_per_family: 6
+frames_per_session: 10
+font_px_range:
+- 14
+- 44
+visibility_threshold: 0.98
+write_clean: true
+camera:
+  out_sizes:
+  - - 1600
+    - 1200
+  screen_frac:
+  - 0.5791
+  - 0.6362
+  yaw:
+  - -3.2865
+  - 0.3945
+  pitch:
+  - -1.341
+  - 3.0225
+  roll:
+  - -5.207
+  - -3.0975
+  offset:
+  - -0.06
+  - 0.06
+  frame_jitter:
+    yaw: 1.5
+    pitch: 1.5
+    roll: 0.8
+    screen_frac: 0.02
+    offset: 0.008
+  moire:
+    p: 0.13
+    strength:
+    - 0.2
+    - 0.9
+  glare:
+    p: 0.4
+    n:
+    - 1
+    - 2
+    sigma:
+    - 0.05
+    - 0.25
+    intensity:
+    - 0.15
+    - 0.7
+  lens_k1:
+  - -0.0051
+  - 0.0006
+  motion:
+    p: 0.0
+    length:
+    - 1
+    - 10
+  defocus:
+    p: 0.3
+    radius:
+    - 0.5
+    - 2.5
+  gain:
+  - 0.6
+  - 1.5
+  gamma:
+  - 0.8
+  - 1.25
+  wb:
+  - 0.852
+  - 1.142
+  noise_sigma:
+  - 1.34
+  - 3.1552
+  jpeg_quality:
+  - 92
+  - 93
+  occlusion:
+    p: 0.15
+calibration:
+  source_dataset: data/physical/selfcheck/ds
+  source_uid: sim-pk1-P0-20261203
+  session: P0
+  simulated_source: true
+  n_real_samples: 20
+  media: auto
+  fitted_on:
+  - still
+  base_config: default.yaml
+  reference_diagonal_px: 2000.0
+  note: pixel-scale ranges (motion length, defocus radius) refer to images of this
+    diagonal; see the calibration report for identifiability

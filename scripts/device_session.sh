@@ -7,7 +7,9 @@
 #
 # Options:
 #   --deck DIR             deck used for this capture (default: 'deck:' in session.yaml)
-#   --configs "A B"        pipeline configs (default: configs/pipelines/baseline_*.yaml with an installed engine)
+#   --config FILE          pipeline config, repeatable (paths with spaces are fine)
+#   --configs "A B"        several configs in one space-separated argument
+#                          (default: configs/pipelines/baseline_*.yaml with an installed engine)
 #   --modes LIST           oracle,detect,detect_masked,twin_detect,twin_oracle,clean (default: all)
 #   --replay MODE          wall (default, real time) | virtual | off   (videos only)
 #   --replay-screen S      oracle (default: marker geometry, recognition stage) | detect (natural pipeline)
@@ -16,6 +18,10 @@
 #   --reingest             rebuild the dataset even if it already exists
 #   --data-root DIR        default data/physical      --report-root DIR  default reports/physical
 #   --runs DIR             default runs               --detect-stride N  marker detection every N video frames
+#   --calibrate            also measure capture statistics and write configs/synth/calibrated_from_<id>.yaml
+#                          (automatic for the pilot session P0; development data only)
+#   --calibrated-config-dir DIR  where the calibrated config goes (default configs/synth)
+#   --calibrate-n-synth N  simulator captures per calibration batch (default 80; smaller = quicker, coarser)
 #
 # Python: $VISREC_PYTHON if set; otherwise a venv at ${VISREC_VENV:-<repo>/.venv} is created from
 # requirements.lock (needs Python >= 3.11; on macOS e.g. `brew install python@3.13 tesseract`).
@@ -24,6 +30,7 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 SESSION=""; DECK=""; MODES=""; REPLAY="wall"; RSCREEN="oracle"; MAXRF=""; ALLOW_TEST=""; REINGEST=""
+CALIBRATE=""; CAL_DIR=""; CAL_N=""
 CONFIGS=()   # indexed arrays are bash-3.2 safe; expand with ${a[@]+"${a[@]}"} under set -u
 DATA_ROOT="$REPO/data/physical"; REPORT_ROOT="$REPO/reports/physical"; RUNS="$REPO/runs"; STRIDE="1"
 
@@ -31,6 +38,7 @@ die() { echo "device_session: $*" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --deck) DECK="$2"; shift 2 ;;
+    --config) CONFIGS+=("$2"); shift 2 ;;
     --configs) for c in $2; do CONFIGS+=("$c"); done; shift 2 ;;
     --modes) MODES="$2"; shift 2 ;;
     --replay) REPLAY="$2"; shift 2 ;;
@@ -42,7 +50,10 @@ while [ $# -gt 0 ]; do
     --report-root) REPORT_ROOT="$2"; shift 2 ;;
     --runs) RUNS="$2"; shift 2 ;;
     --detect-stride) STRIDE="$2"; shift 2 ;;
-    -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
+    --calibrate) CALIBRATE="1"; shift ;;
+    --calibrated-config-dir) CAL_DIR="$2"; shift 2 ;;
+    --calibrate-n-synth) CAL_N="$2"; shift 2 ;;
+    -h|--help) sed -n '2,27p' "$0"; exit 0 ;;
     -*) die "unknown option $1" ;;
     *) [ -z "$SESSION" ] || die "only one session folder"; SESSION="$1"; shift ;;
   esac
@@ -81,6 +92,7 @@ V() { "$PY" -m visrec.cli "$@"; }
 
 # ------------------------------------------------------------------ seal + identity
 V physical seal >/dev/null || die "the sealed held-out assignment does not verify; nothing was processed"
+SESSION_NAME="$("$PY" -c 'import sys, yaml; print(yaml.safe_load(open(sys.argv[1]))["session"])' "$SESSION/session.yaml")"
 DECK_ARG=(); [ -z "$DECK" ] || DECK_ARG=(--deck "$DECK")
 UID_CAM="$(V physical uid "$SESSION" ${DECK_ARG[@]+"${DECK_ARG[@]}"} --kind camera)"
 REPORT="$REPORT_ROOT/$UID_CAM"
@@ -91,16 +103,17 @@ echo "== device_session $(date '+%Y-%m-%d %H:%M:%S') session=$SESSION id=$UID_CA
 echo "python: $("$PY" -c 'import sys, platform; print(sys.version.split()[0], platform.platform())')"
 
 # ------------------------------------------------------------------ HEIC -> JPEG (macOS sips), originals untouched
+# subfolders of photos/ are mirrored (ingest walks them too); hidden files (.DS_Store) are skipped
 PHOTOS_ARG=()
-if ls "$SESSION"/photos/*.[Hh][Ee][Ii][CcFf] >/dev/null 2>&1; then
+if [ -d "$SESSION/photos" ] && [ -n "$(find "$SESSION/photos" -type f \( -iname '*.heic' -o -iname '*.heif' \) | head -n 1)" ]; then
   command -v sips >/dev/null 2>&1 || die "HEIC photos need macOS 'sips' (or set Camera > Formats > Most Compatible)"
   CONV="$SESSION/photos_converted"; mkdir -p "$CONV"
-  for f in "$SESSION"/photos/*; do
-    [ -f "$f" ] || continue
-    b="$(basename "$f")"; ext="${b##*.}"; stem="${b%.*}"
-    case "$ext" in
-      heic|HEIC|heif|HEIF) [ -f "$CONV/$stem.jpg" ] || sips -s format jpeg -s formatOptions 95 "$f" --out "$CONV/$stem.jpg" >/dev/null ;;
-      *) [ -e "$CONV/$b" ] || ln "$f" "$CONV/$b" 2>/dev/null || cp -p "$f" "$CONV/$b" ;;
+  find "$SESSION/photos" -type f ! -name '.*' | while IFS= read -r f; do
+    rel="${f#"$SESSION/photos/"}"; sub="$(dirname "$rel")"; mkdir -p "$CONV/$sub"
+    b="$(basename "$rel")"; stem="${b%.*}"
+    case "$(echo "${b##*.}" | tr '[:upper:]' '[:lower:]')" in
+      heic|heif) [ -f "$CONV/$sub/$stem.jpg" ] || sips -s format jpeg -s formatOptions 95 "$f" --out "$CONV/$sub/$stem.jpg" >/dev/null ;;
+      *) [ -e "$CONV/$sub/$b" ] || ln "$f" "$CONV/$sub/$b" 2>/dev/null || cp -p "$f" "$CONV/$sub/$b" ;;
     esac
   done
   PHOTOS_ARG=(--photos-dir "$CONV")
@@ -136,6 +149,11 @@ run_one() {  # $1 kind (camera|screen)  $2 dataset dir
   fi
   echo "-- validate"; V validate "$ds" --max-warnings 10 || { echo "validation FAILED: fix the session, nothing was evaluated"; return 4; }
   echo "-- split (sealed hold-out)"; V physical split "$ds" >/dev/null || { echo "split FAILED"; return 5; }
+  if [ "$kind" = "camera" ] && { [ -n "$CALIBRATE" ] || [ "$SESSION_NAME" = "P0" ]; }; then
+    echo "-- calibrate synthetic camera ranges from this session's development data"
+    V physical calibrate "$ds" --report-dir "$rep" --config-dir "${CAL_DIR:-$REPO/configs/synth}" \
+      ${CAL_N:+--n-synth "$CAL_N"} || { echo "calibration FAILED"; return 6; }
+  fi
   if [ ${#CONFIGS[@]} -eq 0 ]; then
     echo "no engines: skipping evaluation"; return 0
   fi

@@ -65,7 +65,8 @@ Extra `capture` keys written by the kit ingest (informative, not enforced): `cap
 `slide` (deck code, kind `marker`/`twin`, block, displayed values), `gt` (assignment
 `marker_id` / `marker_id+timestamp` / `timestamp` / `sequence` / `sequence+content`, quad source
 `markers` / `transferred` / `interpolated` / `nearest`, marker-fit RMS, tags used, slide→image
-homography `H`, ring and content quads), `media` (photo, or video + frame + timestamp + step + phase),
+homography `H`, ring and content quads), `media` (photo, or video + frame + timestamp + step + phase;
+`converted_from: heic` for photos the harness converted with `sips`),
 `nominal` (block conditions), `pose` (PnP view angle, yaw, pitch, distance in mm when the monitor
 width is given), `screen_frac`, `visible_frac`, `text_px`, `clean_image`, `exif`, `kit` (deck id and
 hash, seal), `heldout` (`test_id` / `test_ood` / null), `simulated`.

@@ -81,7 +81,7 @@ dataset keeps its layouts in `layouts/*.yaml`, loaded through `LayoutRegistry`.
 | `tracking.py` | Writes `runs/<ts>_<name>/` with config, git state, dataset and split hashes, metrics; `runs/index.jsonl` ledger |
 | `checkpoint.py` | SHA-256-verified checkpoints (calibrators today) |
 | `cli.py` | `visrec engines/synth/validate/split/eval/textdet/ablate/calibrate/threshold/recognize/iqa/physical` |
-| `physical/` | Physical-camera track (docs/PHYSICAL_TESTING.md): `markers` (AprilTag ring, slide codes, homography), `deck` (kit -> decks, offline HTML slideshow, checklists), `holdout` (sealed held-out assignment), `alignment` (video frames -> timed schedule), `ingest` (session folder -> manifest with provenance), `simulate` (virtual photographer), `stats` (design effects, planning, ICC, cluster bootstrap), `replay` (real-time replay, skip-to-latest, stability), `evaluate` (oracle / detect / cropped-marker / twin / clean, summary) |
+| `physical/` | Physical-camera track (docs/PHYSICAL_TESTING.md): `markers` (AprilTag ring, slide codes, homography), `deck` (kit -> decks, offline HTML slideshow, checklists), `holdout` (sealed held-out assignment), `alignment` (video frames -> timed schedule), `ingest` (session folder -> manifest with provenance), `simulate` (virtual photographer), `stats` (design effects, planning, ICC, cluster bootstrap), `replay` (real-time replay, skip-to-latest, stability), `evaluate` (oracle / detect / cropped-marker / twin / clean, summary), `calibrate` (capture statistics -> calibrated synthetic camera ranges, real-vs-synthetic report) |
 
 `visrec eval` refuses to run on `test_*` splits unless `--allow-test` is passed. The ablation
 protocol and `configs/promotions.yaml` (currently empty) are the only route for an op to enter a

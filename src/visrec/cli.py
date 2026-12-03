@@ -36,12 +36,23 @@ def cmd_validate(a: argparse.Namespace) -> int:
     return 0 if rep.ok else 1
 
 
+def _sealed_guard(ds: object, command: str) -> None:
+    from .physical.holdout import SealError, guard_generic_use
+    try:
+        guard_generic_use(ds, command)
+    except SealError as e:
+        print(f"refusing: {e}", file=sys.stderr)
+        raise SystemExit(2)
+
+
 def cmd_split(a: argparse.Namespace) -> int:
     from .data.manifest import Dataset
     from .data.split import SplitConfig, write_splits
     cfg = SplitConfig(seed=a.seed, ood_families=a.ood_families or [], ood_family_fraction=a.ood_fraction,
                       eval_sources=a.eval_sources)
-    out = write_splits(Dataset(a.dataset), cfg)
+    ds = Dataset(a.dataset)
+    _sealed_guard(ds, "split")
+    out = write_splits(ds, cfg)
     _print(out["summary"])
     return 0
 
@@ -57,7 +68,9 @@ def cmd_eval(a: argparse.Namespace) -> int:
         print("refusing to evaluate on a test split without --allow-test (test splits are for confirmation, "
               "not development)", file=sys.stderr)
         return 2
-    d = tracked_eval(Dataset(a.dataset), a.split, cfg, a.runs, a.name, a.input_mode, a.limit)
+    ds = Dataset(a.dataset)
+    _sealed_guard(ds, "eval")
+    d = tracked_eval(ds, a.split, cfg, a.runs, a.name, a.input_mode, a.limit)
     m = json.loads((d / "metrics.json").read_text())
     _print({"run": str(d), **{k: m.get(k) for k in (
         "field_accuracy", "raw_accuracy", "coverage", "accepted_precision", "confident_incorrect_rate",
@@ -70,14 +83,18 @@ def cmd_textdet(a: argparse.Namespace) -> int:
     from .data.manifest import Dataset
     from .engines import create_engine
     from .eval.textdet import eval_text_detection
-    _print(eval_text_detection(Dataset(a.dataset), a.split, create_engine(a.engine), limit=a.limit))
+    ds = Dataset(a.dataset)
+    _sealed_guard(ds, "textdet")
+    _print(eval_text_detection(ds, a.split, create_engine(a.engine), limit=a.limit))
     return 0
 
 
 def cmd_ablate(a: argparse.Namespace) -> int:
     from .data.manifest import Dataset
     from .eval.ablation import run_ablation
-    d = run_ablation(Dataset(a.dataset), a.ablation, a.runs, a.limit)
+    ds = Dataset(a.dataset)
+    _sealed_guard(ds, "ablate")
+    d = run_ablation(ds, a.ablation, a.runs, a.limit)
     print((d / "ablation_report.md").read_text())
     return 0
 
@@ -272,6 +289,19 @@ def cmd_phys_evaluate(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_phys_calibrate(a: argparse.Namespace) -> int:
+    from .physical.calibrate import BASE_CONFIG, calibrate
+    from .physical.holdout import REPO_ROOT
+    root = Path(a.dataset)
+    uid = json.loads((root / "ingest_report.json").read_text())["uid"]
+    out_cfg = Path(a.out_config) if a.out_config else Path(a.config_dir or REPO_ROOT / "configs" / "synth") / f"calibrated_from_{uid}.yaml"
+    rep_dir = Path(a.report_dir) if a.report_dir else REPO_ROOT / "reports" / "physical" / uid
+    r = calibrate(root, out_cfg, rep_dir, a.deck, a.base_config or BASE_CONFIG, a.n_synth, a.seed, a.media)
+    _print({"config": r["config"], "report": str(rep_dir / "calibration.md"), "n_real": r["n_real"],
+            "proposed": {k: v.get("proposed") for k, v in r["parameters"].items() if v.get("proposed") is not None}})
+    return 0
+
+
 def cmd_phys_plan(a: argparse.Namespace) -> int:
     from .physical.deck import KitConfig
     from .physical.holdout import load_holdout
@@ -353,6 +383,15 @@ def _add_physical(sub: argparse._SubParsersAction) -> None:
     s.add_argument("--window-min", type=float, default=10.0); s.add_argument("--max-replay-frames", type=int)
     s.add_argument("--deck"); s.add_argument("--n-boot", type=int, default=1000)
     s.set_defaults(fn=cmd_phys_evaluate)
+
+    s = ps.add_parser("calibrate", help="capture statistics -> calibrated synthetic camera ranges + comparison report")
+    s.add_argument("dataset"); s.add_argument("--deck"); s.add_argument("--out-config")
+    s.add_argument("--config-dir", help="default configs/synth (file: calibrated_from_<id>.yaml)")
+    s.add_argument("--report-dir"); s.add_argument("--base-config", help="default configs/synth/default.yaml (never modified)")
+    s.add_argument("--n-synth", type=int, default=80); s.add_argument("--seed", type=int, default=0)
+    s.add_argument("--media", choices=["auto", "all", "photo", "video"], default="auto",
+                   help="auto: fit on photos if any (video frames reported only), else on video frames")
+    s.set_defaults(fn=cmd_phys_calibrate)
 
     s = ps.add_parser("plan", help="data-volume plan (assumptions, or ICCs measured from --rows)")
     s.add_argument("--kit"); s.add_argument("--p", type=float, default=0.90)

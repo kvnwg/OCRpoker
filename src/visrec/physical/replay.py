@@ -33,21 +33,10 @@ try:
 except ImportError:  # pragma: no cover
     psutil = None
 
+SEALED = object()     # returned by a process function for frames it must not recognise (sealed content)
+
 NOT_APPLICABLE_CAMERA = ("not_applicable: offline replay of prerecorded files; live camera input is out of "
                          "scope for this research system")
-
-
-def _rss_mb() -> float | None:
-    if psutil is None:
-        return None
-    p = psutil.Process()
-    rss = p.memory_info().rss
-    for c in p.children(recursive=True):
-        try:
-            rss += c.memory_info().rss
-        except (psutil.NoSuchProcess, psutil.AccessDenied):
-            pass
-    return rss / 2 ** 20
 
 
 @dataclass
@@ -132,8 +121,9 @@ def replay(path: str | Path, process: Callable[[np.ndarray, int, float], Any], c
     if clock not in ("wall", "virtual"):
         raise ValueError("clock must be wall|virtual")
     sampler = ResourceSampler(timeline_interval_s=timeline_interval_s)
-    with sampler:
-        res = (_replay_wall if clock == "wall" else _replay_virtual)(path, process, max_frames)
+    with sampler:   # memory is sampled by the sampler thread: the consumer never scans processes itself
+        res = (_replay_wall if clock == "wall" else _replay_virtual)(path, process, max_frames,
+                                                                     lambda: sampler.last_rss_mb)
     res.resources = sampler.report() | {"timeline": sampler.timeline[-5000:]}
     return res
 
@@ -145,7 +135,8 @@ def _run(process: Callable, img: np.ndarray, i: int, ts: float) -> tuple[Any, st
         return None, f"{type(e).__name__}: {e}"
 
 
-def _replay_wall(path: str | Path, process: Callable, max_frames: int | None) -> ReplayResult:
+def _replay_wall(path: str | Path, process: Callable, max_frames: int | None,
+                 rss: Callable[[], float | None] = lambda: None) -> ReplayResult:
     slot = _LatestSlot()
     meta = {"n": 0, "fps": 0.0, "lag": [], "error": None}
     t0 = time.perf_counter() + 0.25
@@ -182,7 +173,7 @@ def _replay_wall(path: str | Path, process: Callable, max_frames: int | None) ->
             start = time.perf_counter() - t0 + ts0
             result, err = _run(process, img, i, ts)
             end = time.perf_counter() - t0 + ts0
-            done.append(Processed(i, ts, arrival, start, end, _rss_mb(), result, err))
+            done.append(Processed(i, ts, arrival, start, end, rss(), result, err))
     except BaseException as e:  # pragma: no cover - interrupted run
         crashed = f"{type(e).__name__}: {e}\n{traceback.format_exc(limit=3)}"
     th.join(timeout=5)
@@ -192,7 +183,8 @@ def _replay_wall(path: str | Path, process: Callable, max_frames: int | None) ->
                         meta["lag"], crashed, t0_video=float(meta.get("ts0") or 0.0))
 
 
-def _replay_virtual(path: str | Path, process: Callable, max_frames: int | None) -> ReplayResult:
+def _replay_virtual(path: str | Path, process: Callable, max_frames: int | None,
+                    rss: Callable[[], float | None] = lambda: None) -> ReplayResult:
     done: list[Processed] = []
     free_at = -math.inf
     pending: tuple[int, float, np.ndarray] | None = None
@@ -203,7 +195,7 @@ def _replay_virtual(path: str | Path, process: Callable, max_frames: int | None)
         w0 = time.perf_counter()
         result, err = _run(process, img, i, ts)
         lat = time.perf_counter() - w0
-        done.append(Processed(i, ts, ts, start, start + lat, _rss_mb(), result, err))
+        done.append(Processed(i, ts, ts, start, start + lat, rss(), result, err))
         return start + lat
 
     for i, ts, img, fps in _frames(path, max_frames):
@@ -237,7 +229,9 @@ def replay_metrics(res: ReplayResult, scores: dict[int, tuple[int, int]] | None 
     ``scores`` maps processed frame index -> (fields scored, fields correct) for frames with ground
     truth (development data inside the guard band only).
     """
-    P = res.processed
+    taken = res.processed
+    P = [p for p in taken if p.result is not SEALED]      # sealed frames are skipped, never recognised
+    n_sealed = len(taken) - len(P)
     scores = scores or {}
     n_proc = len(P)
     lat = [p.latency_ms for p in P]
@@ -254,8 +248,10 @@ def replay_metrics(res: ReplayResult, scores: dict[int, tuple[int, int]] | None 
     rel = lambda p: p.t_video - res.t0_video
     out: dict[str, Any] = {
         "clock": res.clock, "fps_native": round(res.fps, 3), "frames_total": res.frames_total,
-        "frames_processed": n_proc, "frames_dropped": res.frames_total - n_proc,
-        "drop_rate": round((res.frames_total - n_proc) / res.frames_total, 4) if res.frames_total else None,
+        "frames_processed": n_proc, "frames_dropped": res.frames_total - len(taken),
+        "frames_sealed_skipped": n_sealed,
+        "drop_rate": round((res.frames_total - len(taken)) / max(res.frames_total - n_sealed, 1), 4)
+        if res.frames_total else None,
         "drop_policy": "skip_to_latest", "processed_fps": round(n_proc / span, 3) if n_proc > 1 else None,
         "latency_ms": percentiles(lat), "staleness_ms": percentiles(stale), "end_to_end_ms": percentiles(e2e),
         "decode_lag_ms": percentiles(res.decode_lag_ms) if res.decode_lag_ms else None,

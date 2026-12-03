@@ -131,7 +131,9 @@ def test_video_session_alignment_and_realtime_replay(world):
     r = s["replay"]["v_steady.mp4"]
     n_frames = len(truth["S2"]["videos"][0]["frames"])
     assert r["clock"] == "wall" and r["frames_total"] == n_frames and r["frames_processed"] > 0
-    assert r["frames_processed"] + r["frames_dropped"] == n_frames and r["drop_policy"] == "skip_to_latest"
+    # frames showing a sealed (held-out family) slide are skipped, never recognised or scored
+    assert r["frames_processed"] + r["frames_dropped"] + r["frames_sealed_skipped"] == n_frames
+    assert r["frames_sealed_skipped"] > 0 and r["drop_policy"] == "skip_to_latest"
     assert r["camera_connection_stability"].startswith("not_applicable") and r["windows"]
     assert r["scored_frames"] > 0 and r["field_accuracy_processed"] is not None
     assert {"latency_ms_slope_per_10min", "rss_mb_slope_per_10min", "error_rate_by_window",
@@ -148,6 +150,11 @@ def test_heldout_session_is_sealed(world):
     for c in s["configs"].values():
         assert not c.get("sets"), "sealed data must not be evaluated during development"
     assert all(v.get("status", "").startswith("sealed") for v in s["replay"].values())
+    # sealed data never calibrates anything either
+    r = subprocess.run([sys.executable, "-m", "visrec.cli", "physical", "calibrate", str(ds_dir), "--config-dir",
+                        str(root / "cal_S3"), "--report-dir", str(root / "cal_S3"), "--n-synth", "5"],
+                       capture_output=True, text=True, timeout=300, cwd=ROOT)
+    assert r.returncode != 0 and "development data only" in r.stderr and not (root / "cal_S3").exists()
     if CONFIG is None:
         return
     # the owner's acceptance run (explicit --allow-test) evaluates the sealed sets
@@ -156,6 +163,38 @@ def test_heldout_session_is_sealed(world):
     s2 = json.loads(next((root / "reports_acceptance").glob("*S3*/summary.json")).read_text())
     sets = next(iter(s2["configs"].values()))["sets"]
     assert set(sets) == {"test_id", "test_ood"} and s2["allow_test"]
+
+
+def test_pilot_session_calibrates_synthetic_ranges(world, tmp_path):
+    """P0 (pilot, development data only): the harness measures capture statistics and writes
+    calibrated_from_<id>.yaml plus the real-vs-synthetic report; default.yaml is never modified."""
+    import hashlib
+    import yaml
+    from visrec.data.synth.generate import generate
+    root, fams, h, truth = world
+    build_deck(KitConfig.load(), "P0", DISPLAY, root / "kit" / "P0", families_subset=h.dev_families[1:5],
+               overrides={"blocks": ["pilot_stills"]})                  # 4 families x 2 photos
+    simulate_session(root / "kit" / "P0", root / "session_P0", seed=5, photo_size=(1280, 960))
+    default = ROOT / "configs" / "synth" / "default.yaml"
+    digest = hashlib.sha256(default.read_bytes()).hexdigest()
+    cal = tmp_path / "cal"
+    ds_dir, rep = harness(world, "P0", "--replay", "off", "--modes", "oracle", "--calibrated-config-dir", str(cal),
+                          "--calibrate-n-synth", "16")
+    splits = json.loads((ds_dir / "splits.json").read_text())["splits"]
+    assert not splits["test_id"] and not splits["test_ood"], "pilot data is development data only"
+    cfg_path = cal / f"calibrated_from_{ds_dir.name}.yaml"
+    text = cfg_path.read_text()
+    assert "SIMULATED source" in text
+    cfg = yaml.safe_load(text)
+    assert cfg["calibration"]["simulated_source"] and cfg["calibration"]["n_real_samples"] >= 5
+    assert cfg["camera"]["jpeg_quality"] == [92, 93]            # the simulator's JPEG quality, exactly
+    lo, hi = cfg["camera"]["screen_frac"]
+    assert 0.4 < lo < hi < 0.8                                 # narrower than the guessed [0.5, 0.92]
+    report = (rep / "calibration.md").read_text()
+    assert "Real vs synthetic distributions" in report and "SIMULATED" in report
+    assert hashlib.sha256(default.read_bytes()).hexdigest() == digest
+    cfg.update({"n_families": 1, "sessions_per_family": 1, "frames_per_session": 2, "write_clean": False})
+    assert generate(cfg, tmp_path / "gen")["samples"] == 2     # the proposed config drives the generator
 
 
 def test_harness_stops_when_ingest_refuses(world, tmp_path):

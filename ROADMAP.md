@@ -15,7 +15,7 @@ figures.
 | 4 Fine-tuning | Not started |
 | 5 Reliability | Not started |
 | 6 Release | Not started |
-| **P Physical validation** (track, alongside 1–5) | P0 done in simulation only; physical captures not started |
+| **P Physical validation** (track, alongside 1–5) | Stage P-A done in simulation only; physical captures (pilot P0 first) not started |
 
 **Acceptance rule.** Synthetic results alone can never satisfy acceptance. Production readiness
 requires passing the owner's thresholds on **held-out physical captures** (track P). Development
@@ -27,18 +27,20 @@ The owner photographs and films a deck of the project's own synthetic screens wi
 `scripts/device_session.sh` on the M3. Markers in a ring around every slide give slide identity and
 the screen quad, so no manual labelling is needed. Held out **before any capture** by the sealed
 `configs/physical/holdout.yaml`: the whole session **S3** (a replicate of S1 + S2 on a different day)
-and the families **pf00, pf02, pf04, pf16, pf18, pf22** in every session.
+and the families **pf00, pf02, pf04, pf16, pf18, pf22** in every session. The pilot session **P0** is
+development data only (development families, listed in `dev_sessions`).
 
 | Stage | Status | Exit |
 |---|---|---|
-| P0 Kit + harness | **Done in simulation only** | deck + offline slideshow, ingest, sealed hold-out, metrics, replay/stability, harness; simulated end-to-end test green. SYNTHETIC: says nothing about real cameras |
-| P1 First physical baseline (S1) | Not started | S1 ingested with `visrec validate` clean; summary reviewed; **owner writes the thresholds below** |
-| P2 Development captures (S2, S4) | Not started | reports recorded; data volume re-planned from the measured variance components |
-| P3 Held-out capture (S3) | Not started | captured on a different day, ingested and QC-checked, **not evaluated** |
-| P4 Acceptance | Not started | one `--allow-test` evaluation (`docs/PHYSICAL_TESTING.md` §8) passes every criterion below |
+| P-A Kit + harness | **Done in simulation only** | deck + offline slideshow, ingest, sealed hold-out, metrics, replay/stability, capture-statistics calibration, harness; simulated end-to-end test green. SYNTHETIC: says nothing about real cameras |
+| P-B Pilot session P0 | Not started | ~20 photos + one 60 s handheld video taken the way the owner normally would (~25 min, estimate); `configs/synth/calibrated_from_<id>.yaml` and its calibration report reviewed and committed. Development only: no acceptance role |
+| P-C First physical baseline (S1) | Not started | S1 ingested with `visrec validate` clean; summary reviewed; **owner writes the thresholds below** |
+| P-D Development captures (S2, S4) | Not started | reports recorded; data volume re-planned from the measured variance components |
+| P-E Held-out capture (S3) | Not started | captured on a different day, ingested and QC-checked, **not evaluated** |
+| P-F Acceptance | Not started | one `--allow-test` evaluation (`docs/PHYSICAL_TESTING.md` §8) passes every criterion below |
 
 Acceptance criteria. Every threshold is a placeholder until the owner sets it after the first
-physical baseline (P1); thresholds are written here, with the date, **before** P4 is run and are not
+physical baseline (P-C); thresholds are written here, with the date, **before** P-F is run and are not
 changed after seeing held-out results. Whether a threshold is compared with the point estimate or
 with the 95% CI bound (lower bound for accuracies, upper bound for error rates; recommended) is also
 the owner's decision.

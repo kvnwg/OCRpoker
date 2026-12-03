@@ -50,6 +50,13 @@ These describe the code at base `69373d3`. Nothing here is an accuracy claim.
   values, legibility under glare is not judged; the data-volume plan rests on assumed correlations
   until the first physical session measures them; one held-out session bounds day-to-day variation
   only if it is small (§6 of the protocol).
+- **Calibrated synthetic ranges see only what their statistics identify.** `visrec physical calibrate`
+  moves a synthetic camera parameter only where a simulator batch shows that a measured statistic tracks
+  it; occlusion, frame jitter and the glare spot size are never calibrated; with ~20 pilot photos effect
+  prevalences are coarse (0 of 20 still allows up to ~14%, one-sided 95%); the simulator is the
+  reference model, so a real degradation it cannot produce (e.g. HDR tone mapping, rolling-shutter
+  wobble in stills) has no range to calibrate. JPEG quality is not measured for HEIC captures
+  (their JPEG tables are those of the `sips` conversion).
 - **Authorization is enforced for camera data only.** `visrec validate` requires the provenance and
   authorization keys for `source: camera` (DATASETS.md); screenshots and synthetic data are exempt.
 - **There is no CI.** Tests run only when someone invokes them.

@@ -126,3 +126,19 @@ def physical_split_config(samples: list[Any], holdout: Holdout, seed: int = 1234
             raise ValueError(f"{s.sample_id}: capture session {cs!r} is neither dev nor test in the seal")
     return SplitConfig(seed=seed, ood_families=list(holdout.test_ood_families), val_fraction=val_fraction,
                        test_id_fraction=0.0, session_overrides=overrides)
+
+
+def guard_generic_use(ds: Any, command: str) -> None:
+    """Generic commands (`visrec split/eval/ablate/textdet`) must never re-split or score physical-kit data
+    outside the sealed split. Raises SealError for a kit dataset unless its splits.json carries the
+    current seal (and refuses `split` outright: use `visrec physical split`)."""
+    import json as _json
+    kit = any(((s.capture or {}).get("kit") or {}).get("seal_sha256") for s in ds.samples)
+    if not kit:
+        return
+    if command == "split":
+        raise SealError("this is a physical-kit dataset: split it with `visrec physical split` (sealed hold-out)")
+    p = Path(ds.root) / "splits.json"
+    seal = (_json.loads(p.read_text()).get("holdout") or {}).get("seal_sha256") if p.exists() else None
+    if seal != load_holdout().seal_sha256:
+        raise SealError(f"physical-kit dataset without a sealed split: run `visrec physical split` before `{command}`")

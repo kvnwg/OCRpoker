@@ -113,7 +113,8 @@ def read_exif(path: str | Path) -> dict[str, Any]:
 def _exif_time(e: dict[str, Any]) -> str | None:
     if not e.get("datetime_original"):
         return None
-    return f"{e['datetime_original']}.{str(e.get('subsec', '0')).strip():0>3}"
+    frac = "".join(ch for ch in str(e.get("subsec", "0")) if ch.isdigit()) or "0"
+    return f"{e['datetime_original']}.{frac[:6]:0<6}"   # "5" = 0.5 s, "12" = 0.12 s
 
 
 # ----------------------------------------------------------------------------- geometry helpers
@@ -170,6 +171,7 @@ def measure_pose(H: np.ndarray, geom: RingGeometry, size: tuple[int, int], f35: 
     out = {"method": "pnp", "view_angle_deg": round(view, 2),
            "yaw_deg": round(float(np.degrees(np.arctan2(n[0], n[2] if n[2] != 0 else 1e-9))), 2),
            "pitch_deg": round(float(np.degrees(np.arctan2(-n[1], n[2] if n[2] != 0 else 1e-9))), 2),
+           "roll_deg": round(float(np.degrees(np.arctan2(-R[0, 1], R[1, 1]))), 2),
            "focal_px": round(f, 1)}
     if monitor_width_mm:
         W = geom.display[0]
@@ -220,6 +222,29 @@ def content_ncc(img: np.ndarray, quad: np.ndarray, render: np.ndarray, width: in
     return float((a * b).sum() / den) if den > 0 else 0.0
 
 
+NCC_WIDTH = 480
+
+
+def values_ncc(img: np.ndarray, quad: np.ndarray, render_small: np.ndarray, ink_boxes: dict[str, Any],
+               content_size: tuple[int, int]) -> float:
+    """NCC restricted to the (dilated) value ink boxes: slides of one family share everything else,
+    so only this distinguishes them."""
+    h, w = render_small.shape[:2]
+    rect = rectify(img, quad, w, h)
+    sx, sy = w / content_size[0], h / content_size[1]
+    m = np.zeros((h, w), np.uint8)
+    for b in ink_boxes.values():
+        x0, y0, x1, y1 = b
+        pad = 0.25 * (y1 - y0)
+        cv2.rectangle(m, (int((x0 - pad) * sx), int((y0 - pad) * sy)), (int((x1 + pad) * sx), int((y1 + pad) * sy)), 1, -1)
+    if m.sum() < 30:
+        return 0.0
+    a = _grad(cv2.cvtColor(rect, cv2.COLOR_BGR2GRAY))[m > 0]; b = _grad(cv2.cvtColor(render_small, cv2.COLOR_BGR2GRAY))[m > 0]
+    a -= a.mean(); b -= b.mean()
+    den = float(np.sqrt((a * a).sum() * (b * b).sum()))
+    return float((a * b).sum() / den) if den > 0 else 0.0
+
+
 # ----------------------------------------------------------------------------- ingestor
 @dataclass
 class Frame:
@@ -263,6 +288,10 @@ class Ingestor:
         self.det = detector or TagDetector()
         self.vis_threshold, self.stride, self.link = vis_threshold, max(1, int(detect_stride)), link
         self._dir_override = (Path(photos_dir) if photos_dir else None, Path(videos_dir) if videos_dir else None)
+        # photos converted from HEIC (device_session.sh, sips): their JPEG tables describe the conversion
+        orig = Path(self.sess.path) / "photos"
+        self._heic = ({q.stem for q in orig.rglob("*") if q.suffix.lower() in (".heic", ".heif")}
+                      if kind == "camera" and photos_dir and orig.is_dir() else set())
         self.blocks = {b["name"]: b for b in self.deck["blocks"]}
         self.code_block = {c: b["name"] for b in self.deck["blocks"] for c in b["items"]}
         stamp = self.sess.capture_date.replace("-", "")
@@ -310,10 +339,19 @@ class Ingestor:
         return rel
 
     def _render(self, slide: dict[str, Any]) -> np.ndarray:
+        """Content render at the NCC width (full-size renders of a whole session do not fit in 8 GB);
+        a small LRU keeps the few renders that twin checks and the sequence fallback reuse."""
         code = slide["code"]
-        if code not in self._renders:
-            self._renders[code] = load_image(self.deck_dir / slide["content_image"])
-        return self._renders[code]
+        if code in self._renders:
+            self._renders[code] = self._renders.pop(code)
+            return self._renders[code]
+        full = load_image(self.deck_dir / slide["content_image"])
+        h, w = full.shape[:2]
+        small = cv2.resize(full, (NCC_WIDTH, max(8, int(round(h * NCC_WIDTH / w)))), interpolation=cv2.INTER_AREA)
+        self._renders[code] = small
+        while len(self._renders) > 64:
+            self._renders.pop(next(iter(self._renders)))
+        return small
 
     # -------------------------------------------------------------- sample construction
     def _block_nominal(self, slide: dict[str, Any]) -> dict[str, Any]:
@@ -339,6 +377,8 @@ class Ingestor:
                      img: np.ndarray | None = None) -> Sample:
         geom = _geom_for(self.deck, slide)
         fam = slide["family"]
+        if media.get("kind") == "still" and Path(media["file"]).stem in self._heic:
+            media = {**media, "converted_from": "heic"}
         labels, vis, text_px = self._labels_and_geometry(slide, H, size)
         quad = content_quad(H, geom)
         sfrac = screen_fraction(quad, size)
@@ -519,17 +559,21 @@ class Ingestor:
                     continue
                 if img is None:
                     img = load_image(f)
-                scored.append((content_ncc(img, content_quad(fix.H, _geom_for(self.deck, slide)), self._render(slide)),
-                               c, fix, slide))
+                g = _geom_for(self.deck, slide)
+                q = content_quad(fix.H, g)
+                reg = content_ncc(img, q, self._render(slide))
+                val = values_ncc(img, q, self._render(slide), slide["ink_boxes"], g.content_size)
+                scored.append((val, reg, c, fix, slide))
             scored.sort(key=lambda x: -x[0])
-            if not scored or scored[0][0] < min_ncc:
+            if not scored or scored[0][1] < min_ncc:
                 continue
             margin = scored[0][0] - (scored[1][0] if len(scored) > 1 else 0.0)
             if margin < min_margin:
                 continue
-            ncc, c, fix, slide = scored[0]
+            val, reg, c, fix, slide = scored[0]
             fr.fix, fr.slide = fix, slide
-            fr.seq = {"content_ncc": round(ncc, 4), "ncc_margin": round(margin, 4), "candidates": cands}
+            fr.seq = {"content_ncc": round(reg, 4), "values_ncc": round(val, 4), "values_ncc_margin": round(margin, 4),
+                      "candidates": cands}
 
     def _verify_twin(self, img: np.ndarray, pimg: np.ndarray, pfr: Frame, twin: dict[str, Any]
                      ) -> tuple[bool, str, dict[str, Any]]:
@@ -608,7 +652,8 @@ class Ingestor:
                             t=np.array([fr.t for fr in geo], np.float64),
                             code=np.array([fr.code for fr in geo], np.int64),
                             H=np.array([fr.fix.H.ravel() for fr in geo], np.float64).reshape(-1, 9),
-                            width=np.int64(geo[0].size[0] if geo else 0), height=np.int64(geo[0].size[1] if geo else 0))
+                            width=np.int64(geo[0].size[0] if geo else 0), height=np.int64(geo[0].size[1] if geo else 0),
+                            times=np.asarray(times, np.float64))   # ingest's time base for every frame (replay)
         rep["frame_index"] = f"frame_index/{f.stem}.npz"
         rep["file"] = rel
         blocks_seen = sorted({self.code_block[fr.code] for fr in content if fr.code in self.code_block})

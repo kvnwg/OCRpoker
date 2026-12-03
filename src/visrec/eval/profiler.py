@@ -27,6 +27,7 @@ class ResourceSampler:
     # over-time memory/CPU: when set, (t_s, rss_mb, cpu_s) is appended every ``timeline_interval_s``
     timeline_interval_s: float | None = None
     timeline: list[tuple[float, float, float]] = field(default_factory=list)
+    last_rss_mb: float | None = None      # most recent sample (read by other threads; never blocks them)
     _next_tl: float = 0.0
     _stop: threading.Event = field(default_factory=threading.Event)
     _thread: threading.Thread | None = None
@@ -51,6 +52,7 @@ class ResourceSampler:
         while not self._stop.is_set():
             try:
                 rss = self._total_rss()
+                self.last_rss_mb = rss
                 self.peak_rss_mb = max(self.peak_rss_mb, rss)
                 self.samples += 1
                 if self.timeline_interval_s:
