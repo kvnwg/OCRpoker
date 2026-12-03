@@ -4,17 +4,22 @@
 #     bash scripts/m3_benchmark.sh            # full benchmark (macOS arm64 only)
 #     bash scripts/m3_benchmark.sh --quick    # smoke test: a few samples per step
 #     bash scripts/m3_benchmark.sh --force    # run on a non-Apple-Silicon host; results labelled NON-NATIVE
+#     bash scripts/m3_benchmark.sh --include-test   # ALSO eval test_id + test_ood (confirmation runs only)
+#
+# Default: frozen regression set + v2_portable `val` split only. Test splits are for confirmation,
+# never for development (CLAUDE.md); they are evaluated only with --include-test.
 #
 # See docs/M3_BENCHMARK.md. Installs nothing system-wide: everything goes into .venv-m3/,
 # data/, runs/ and reports/ inside the repo. Written for macOS's stock bash 3.2.
 set -euo pipefail
 
-FORCE=0; QUICK=0; PY_OVERRIDE="${PYTHON:-}"
-usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; }
+FORCE=0; QUICK=0; INCLUDE_TEST=0; PY_OVERRIDE="${PYTHON:-}"
+usage() { awk 'NR>1 && !/^#/ {exit} NR>1 {sub(/^# ?/, ""); print}' "$0"; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --force) FORCE=1 ;;
     --quick) QUICK=1 ;;
+    --include-test) INCLUDE_TEST=1 ;;
     --python) shift; PY_OVERRIDE="${1:-}" ;;
     -h|--help) usage; exit 0 ;;
     *) echo "unknown option: $1" >&2; usage >&2; exit 2 ;;
@@ -188,6 +193,15 @@ for c in "${CONFIGS[@]}"; do
   step "eval_v2_${n}_detect" "$PY" -m visrec.cli eval "$DATA" --config "$c" --split val --input-mode camera \
        --screen-mode detect --runs "$WORK/v2_runs" ${LIMIT_EVAL[@]+"${LIMIT_EVAL[@]}"}
 done
+if [ "$INCLUDE_TEST" = 1 ]; then
+  for c in "${CONFIGS[@]}"; do
+    n="$(basename "$c" .yaml)"
+    for sp in test_id test_ood; do
+      step "eval_v2_${n}_detect_${sp}" "$PY" -m visrec.cli eval "$DATA" --config "$c" --split "$sp" --allow-test \
+           --input-mode camera --screen-mode detect --runs "$WORK/v2_runs" ${LIMIT_EVAL[@]+"${LIMIT_EVAL[@]}"}
+    done
+  done
+fi
 for e in ${ENGINES[@]+"${ENGINES[@]}"}; do
   step "textdet_v2_$e" to_file "$WORK/textdet/$e.json" "$PY" -m visrec.cli textdet "$DATA" --engine "$e" --split val ${LIMIT_TD[@]+"${LIMIT_TD[@]}"}
 done

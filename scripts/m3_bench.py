@@ -288,7 +288,7 @@ def cmd_summarize(a: argparse.Namespace) -> int:
             "engines": env.get("engines"), "git": env.get("git"),
         },
         "dataset_hashes": {k: {"status": v["status"], **v["computed"]} for k, v in hashes.items()},
-        "headline": {f"{r['suite']}|{r['config']}@{r['screen_mode']}": r["field_accuracy"] for r in rows},
+        "headline_field_accuracy": {f"{r['suite']}|{r['split']}|{r['config']}@{r['screen_mode']}": r["field_accuracy"] for r in rows},
         "results": rows, "textdet": textdet,
         "peak_rss_mb_max_over_runs": max(pk) if pk else None,
         "gpu_util": "not_measured", "ane_util": "not_measured",
@@ -334,12 +334,12 @@ def cmd_summarize(a: argparse.Namespace) -> int:
           "Headline metric: `field_accuracy` (accepted and correct / readable labelled fields). Latency = "
           "end-to-end per image (load + pipeline), warm-up image excluded. Peak RSS includes child processes "
           "(Tesseract), sampled every 50 ms. CPU util = CPU-seconds / wall-seconds (1.0 = one core busy).", "",
-          "| suite | config | screen | images | field acc | raw acc | record acc | coverage | conf.-incorrect "
+          "| suite | split | config | screen | images | field acc | raw acc | record acc | coverage | conf.-incorrect "
           "| p50 ms | p95 ms | p99 ms | peak RSS MB | CPU cores | CPU % machine | GPU |",
-          "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+          "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         lat = r["latency_ms_end_to_end"]
-        L.append(f"| {r['suite']} | {r['config']} | {r['screen_mode']} | {r['records']} | {_fmt(r['field_accuracy'])} "
+        L.append(f"| {r['suite']} | {r['split']} | {r['config']} | {r['screen_mode']} | {r['records']} | {_fmt(r['field_accuracy'])} "
                  f"| {_fmt(r['raw_accuracy'])} | {_fmt(r['record_accuracy'])} | {_fmt(r['coverage'])} "
                  f"| {_fmt(r['confident_incorrect_rate'])} | {_fmt(lat['p50'], 1)} | {_fmt(lat['p95'], 1)} "
                  f"| {_fmt(lat['p99'], 1)} | {_fmt(r['peak_rss_mb_incl_children'], 1)} | {_fmt(r['cpu_util_cores'], 2)} "

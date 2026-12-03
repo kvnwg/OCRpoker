@@ -17,7 +17,7 @@ Linux cloud results (see the structure rule in `BENCHMARKS.md`).
 | Python 3.12 or 3.13, arm64 | `brew install python@3.13` | The script needs ≥ 3.11 and picks `python3.13`, `python3.12`, `python3.11`, then `python3`. The pinned `numpy==2.5.3` needs ≥ 3.12. Override with `--python /path/to/python3`. macOS's own `/usr/bin/python3` is too old. |
 | Tesseract | `brew install tesseract` | Must be on `PATH`. The script never installs it. |
 | Network (first run only) | — | `pip` downloads the pinned wheels from PyPI into `.venv-m3/`. Nothing is installed system-wide. |
-| Disk | about 1 GB free | `.venv-m3/` (packages, including the bundled RapidOCR ONNX models) plus `data/v2_portable/` (about 90 MB). |
+| Disk | about 1 GB free | `.venv-m3/` (packages, including the bundled RapidOCR ONNX models) plus `data/v2_portable/` (768 images plus clean renders; size is listed in the PR). |
 
 ## Commands
 
@@ -31,8 +31,11 @@ bash scripts/m3_benchmark.sh                           # the benchmark
 
 Options:
 
-- `--quick`: a few samples per step (4 frozen images per config, a 48-image `v2_portable_quick`
-  dataset, `--limit 4` on evals). Checks that everything works. It is not a benchmark.
+- `--quick`: a few samples per step (4 frozen images per config, a 96-image `v2_portable_quick`
+  dataset (one frame per session), `--limit 4` on evals). Checks that everything works. It is not a benchmark.
+- `--include-test`: also evaluates the `test_id` and `test_ood` splits (with `--allow-test`). By
+  default only `val` is evaluated. Test splits are for confirmation, never for development, so use
+  this only when asked to.
 - `--force`: run on a host that is not macOS arm64. Results are labelled **NON-NATIVE** and are
   written to `reports/non-native/` instead of `reports/native/`.
 - `--python PATH`: use this Python to create the venv.
@@ -59,11 +62,12 @@ run one after another, never in parallel.
    - Runs every `configs/pipelines/baseline_*.yaml` whose engine is installed.
    - Each config runs in `detect` mode (the screen is found by the detector) and in `oracle` mode
      (the true screen corners are given).
-4. **v2_portable** (480 images, SYNTHETIC).
+4. **v2_portable** (12 families × 8 sessions × 8 frames = 768 images, SYNTHETIC).
    - Generates the dataset from `configs/synth/v2_portable.yaml`, using only the vendored fonts in
      `assets/fonts/`.
    - Checks its hashes against the Linux reference, then runs `visrec validate` and `visrec split`.
-   - Runs `visrec eval` on `val` for each baseline config (camera input, `detect` mode).
+   - Runs `visrec eval` on `val` for each baseline config (camera input, `detect` mode). With
+     `--include-test`, it also runs `test_id` and `test_ood`.
    - Runs `visrec textdet` on `val` for each installed engine.
 5. **Summary.** Writes `summary.md` and `summary.json`.
 

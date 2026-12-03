@@ -34,11 +34,14 @@ def test_font_dirs_missing_dir_is_an_error():
         find_fonts(font_dirs=["no/such/font/dir"])
 
 
-def test_v2_portable_config_is_default_plus_fonts_and_seed():
+def test_v2_portable_config_is_default_plus_fonts_seed_and_size():
     d = yaml.safe_load((ROOT / "configs/synth/default.yaml").read_text())
     v2 = yaml.safe_load((ROOT / "configs/synth/v2_portable.yaml").read_text())
     assert v2.pop("font_dirs") == ["assets/fonts"]
     assert v2.pop("seed") != d.pop("seed")
+    assert (v2.pop("n_families"), v2.pop("sessions_per_family"), v2.pop("frames_per_session")) == (12, 8, 8)
+    for k in ("n_families", "sessions_per_family", "frames_per_session"):
+        d.pop(k)
     assert v2 == d
     assert "font_dirs" not in yaml.safe_load((ROOT / "configs/synth/default.yaml").read_text())
 
