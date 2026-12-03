@@ -26,14 +26,18 @@ jobs:
           cache-dependency-path: requirements.lock
       - name: Repo hygiene (no datasets, weights or credentials in Git)
         run: python scripts/check_repo_hygiene.py
-      - name: Install Tesseract
+      # Synthetic renders (and engine tests) depend on which FONT_CANDIDATES are installed,
+      # so install the same font set as the dev container for reproducible test screens.
+      - name: Install Tesseract and fonts
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends tesseract-ocr
+          sudo apt-get install -y -qq --no-install-recommends tesseract-ocr \
+            fonts-dejavu-core fonts-liberation fonts-freefont-ttf fonts-jetbrains-mono
           tesseract --version
       - name: Install Python dependencies
         run: |
           python -m pip install -r requirements.lock
           python -m pip install -e . --no-deps
+          python -c "from visrec.data.synth.render import find_fonts; print(sorted(find_fonts()))"
       - name: Tests
         run: python -m pytest -q
