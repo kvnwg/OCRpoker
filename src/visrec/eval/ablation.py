@@ -13,6 +13,10 @@ after seeing results):
    Test splits are therefore touched once per candidate, not once per idea.
 4. Promotion into the default config is a separate, explicit human step recorded
    in ``configs/promotions.yaml`` and RESEARCH_LOG.md, citing the run directory.
+
+Optional ``screen_mode`` in the ablation config (``detect`` | ``oracle`` | ``rectified``)
+overrides the base pipeline's screen mode for base AND every variant, exactly like
+``visrec eval --screen-mode``; e.g. ``oracle`` isolates preprocessing from screen detection.
 """
 from __future__ import annotations
 
@@ -44,6 +48,15 @@ def apply_variant(base: PipelineConfig, v: dict[str, Any]) -> PipelineConfig:
     return PipelineConfig.from_dict(d)
 
 
+def load_base(acfg: dict[str, Any]) -> PipelineConfig:
+    """Base pipeline of an ablation config, with the optional ``screen_mode`` override applied."""
+    base = PipelineConfig.load(acfg["base"])
+    mode = acfg.get("screen_mode")
+    if mode:
+        base = base.with_overrides(screen_mode=mode, name=f"{base.name}@{mode}")
+    return base
+
+
 def _engine_key(cfg: PipelineConfig) -> str:
     return json.dumps(cfg.engine, sort_keys=True)
 
@@ -64,7 +77,7 @@ def _judge(base_m: dict, var_m: dict, boot: dict, crit: dict) -> tuple[bool, lis
 def run_ablation(ds: Dataset, ablation_cfg_path: str | Path, runs_root: str | Path,
                  limit: int | None = None) -> Path:
     acfg = yaml.safe_load(Path(ablation_cfg_path).read_text())
-    base = PipelineConfig.load(acfg["base"])
+    base = load_base(acfg)
     crit = acfg.get("criteria", {})
     sel = acfg.get("selection_split", "val")
     confirm = acfg.get("confirm_splits", ["test_id", "test_ood"])
@@ -81,7 +94,9 @@ def run_ablation(ds: Dataset, ablation_cfg_path: str | Path, runs_root: str | Pa
             e = dict(cfg.engine); engines[k] = create_engine(e.pop("name"), **e.get("params", {}))
         return run_eval(ds, split, cfg, mode, limit, engine=engines[k])
 
-    report: dict[str, Any] = {"base": base.name, "selection_split": sel, "criteria": crit, "variants": []}
+    report: dict[str, Any] = {"base": base.name, "base_fingerprint": base.fingerprint(),
+                              "screen_mode": base.screen_mode, "selection_split": sel, "criteria": crit,
+                              "variants": []}
     base_res = {sel: ev(base, sel)}
     report["base_metrics"] = {sel: _brief(base_res[sel]["metrics"])}
     for v in acfg["variants"]:
@@ -90,6 +105,7 @@ def run_ablation(ds: Dataset, ablation_cfg_path: str | Path, runs_root: str | Pa
         boot = paired_cluster_bootstrap(base_res[sel]["rows"], res["rows"]).to_dict()
         ok, why = _judge(base_res[sel]["metrics"], res["metrics"], boot, crit)
         entry = {"name": v["name"], "hypothesis": v.get("hypothesis", ""), "modification": v,
+                 "config_name": cfg.name, "fingerprint": cfg.fingerprint(),
                  sel: {"metrics": _brief(res["metrics"]), "delta_field_accuracy": boot, "pass": ok, "reasons": why}}
         if ok:
             for split in confirm:

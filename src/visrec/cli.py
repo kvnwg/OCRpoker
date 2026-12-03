@@ -46,6 +46,17 @@ def cmd_split(a: argparse.Namespace) -> int:
     return 0
 
 
+def parse_overrides(items: list[str] | None) -> dict[str, object]:
+    """``["min_confidence=0.9", "engine={name: tesseract}"]`` -> dict; values are parsed as YAML."""
+    out: dict[str, object] = {}
+    for it in items or []:
+        key, sep, val = it.partition("=")
+        if not sep or not key.strip():
+            raise ValueError(f"--set expects KEY=VALUE, got {it!r}")
+        out[key.strip()] = yaml.safe_load(val)
+    return out
+
+
 def cmd_eval(a: argparse.Namespace) -> int:
     from .data.manifest import Dataset
     from .eval.runner import tracked_eval
@@ -53,6 +64,10 @@ def cmd_eval(a: argparse.Namespace) -> int:
     cfg = PipelineConfig.load(a.config)
     if a.screen_mode:
         cfg = cfg.with_overrides(screen_mode=a.screen_mode, name=f"{cfg.name}@{a.screen_mode}")
+    sets = parse_overrides(a.set)
+    if sets:  # config_fingerprint in the run's meta.json reflects the overridden config
+        sets.setdefault("name", f"{cfg.name}+set({','.join(sorted(sets))})")
+        cfg = cfg.with_overrides(**sets)
     if a.split.startswith("test") and not a.allow_test:
         print("refusing to evaluate on a test split without --allow-test (test splits are for confirmation, "
               "not development)", file=sys.stderr)
@@ -184,6 +199,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--input-mode", default="camera", choices=["camera", "clean"])
     s.add_argument("--screen-mode", choices=["detect", "oracle", "rectified"])
     s.add_argument("--limit", type=int); s.add_argument("--runs", default="runs"); s.add_argument("--name")
+    s.add_argument("--set", action="append", metavar="KEY=VALUE",
+                   help="override a pipeline config key for this run (value parsed as YAML; repeatable), "
+                        "e.g. --set min_confidence=0.9 --set calibrator=runs/cal.json")
     s.add_argument("--allow-test", action="store_true"); s.set_defaults(fn=cmd_eval)
 
     s = sub.add_parser("textdet", help="text-detection recall on rectified screens")
