@@ -22,10 +22,23 @@ def _has_rapidocr() -> bool:
         return False
 
 
+def _has_ppocrv5() -> bool:
+    try:
+        import onnxruntime  # noqa: F401
+        import pyclipper  # noqa: F401
+    except ImportError:
+        return False
+    from visrec.engines.ppocrv5 import models_present
+    return models_present()
+
+
 HAS_TESS = _has_tesseract()
 HAS_RAPID = _has_rapidocr()
+HAS_PPOCRV5 = _has_ppocrv5()
 needs_tesseract = pytest.mark.skipif(not HAS_TESS, reason="tesseract not installed")
 needs_rapidocr = pytest.mark.skipif(not HAS_RAPID, reason="rapidocr-onnxruntime not installed")
+needs_ppocrv5 = pytest.mark.skipif(
+    not HAS_PPOCRV5, reason="onnxruntime/pyclipper or PP-OCRv5 models missing (python scripts/fetch_models.py)")
 
 
 @pytest.fixture

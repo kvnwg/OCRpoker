@@ -26,10 +26,14 @@ io/images   geometry/lens.undistort (optional)   preprocess/  engines/     valid
 3. **Preprocess**: `preprocess/ops.py` keeps a registry of pure ops (clahe, flatfield,
    moire_suppress, normalize_polarity, binarize_*, …). Pipelines list the ops in config as
    `frame_ops`, `screen_ops` or `field_ops`. Both baseline configs list **no** ops.
-4. **Recognize**: `engines/` defines `OCREngine.recognize_line(crop, allowed_chars)` and two
+4. **Recognize**: `engines/` defines `OCREngine.recognize_line(crop, allowed_chars)` and three
    adapters:
    - `tesseract`: Tesseract 5 LSTM, called through pytesseract TSV.
    - `rapidocr`: the PP-OCRv3 det/rec ONNX models from `rapidocr-onnxruntime`, called directly.
+   - `ppocrv5`: the official PaddlePaddle PP-OCRv5 mobile det/rec ONNX exports on onnxruntime
+     (CPU). The weights come only from `scripts/fetch_models.py`, which pins them by Hugging Face
+     revision and checks their SHA-256 into the gitignored `models/`. By default
+     (`line_mode: det_rec`) it detects text lines inside the field crop before recognising them.
 5. **Validate**: `validate/validators.validate_field` runs these steps on each field:
    1. normalize the text (`normalize.py`);
    2. match it against the field's regex;
