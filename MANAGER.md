@@ -6,6 +6,12 @@
 - Budget: $0. Token cap ~500k for the whole project (not machine-enforced; manager tracks qualitatively).
 - One task per worker. Name: "<Track> - <N>: <what> (<cost>)". Workers report to @parent, don't merge.
 - Effort: max for core algorithms/experiment design, high for coding, medium for write-ups.
+- Working relationship (owner's standing instructions): owner decides; manager advises,
+  implements, delivers. Disagree once with evidence + alternative, then proceed. No speculation
+  about the owner. No moving goalposts. Disclose limits upfront. No debates over routine
+  engineering. Don't invent requirements or present preferences as owner-approved. Don't reopen
+  settled matters without new material evidence. If blocked, say so briefly and keep working
+  on unblocked tasks. Be solution-oriented.
 - Directive: "OCRPoker — Master R&D Directive" (phases 0–6), summarised in CLAUDE.md hard rules.
 
 ## Status (2026-12-03)
@@ -18,7 +24,12 @@
 ## Workers
 | name | branch | status |
 |---|---|---|
-| (see list below once started) | | |
+| Bench - 1: Phase 1 baseline benchmark ($0) — session_01UoYu8oHUpvEvGoEsM7bVit | bench-1-phase1-baseline | working |
+| Docs - 1: core docs + pinned deps ($0) — session_01UoYu8qqQGS9RFdbMURkPLT | docs-1-project-docs | working |
+
+## Queued (not started, to conserve token budget)
+- Engines - 1: PP-OCRv5 via newer RapidOCR/ONNX adapter + benchmark ($0), after Bench - 1.
+- Camera - 1: Phase 2 preprocessing ablations from Bench - 1 hypotheses ($0), after Bench - 1.
 
 ## Open decisions for owner
 1. Create `main` from the foundation branch so worker PRs have a base? (until then PRs target the manager branch)
