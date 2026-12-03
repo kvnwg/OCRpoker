@@ -29,11 +29,12 @@
 ## Workers
 | name | branch | status |
 |---|---|---|
-| Bench - 1: Phase 1 baseline, synthetic ($0) — session_01UoYu8oHUpvEvGoEsM7bVit | bench-1-phase1-baseline | working, PR -> main |
+| Bench - 1: Phase 1 baseline, synthetic ($0) — session_01UoYu8oHUpvEvGoEsM7bVit | bench-1-phase1-baseline | PR #4 ready, waiting for CI |
 | Docs - 1: core docs + pinned deps ($0) | docs-1-project-docs | merged (PR 1), archived |
-| Engines - 1: PP-OCRv5 adapter ($0) — session_01UoYu8qbFUdFkDkbeKVUyzp | engines-1-ppocrv5 | working, PR -> main |
+| Engines - 1: PP-OCRv5 adapter ($0) — session_01UoYu8qbFUdFkDkbeKVUyzp | engines-1-ppocrv5 | PR #2 ready, waiting for CI |
 | Infra - 1: CI + hygiene ($0) — session_01UoYu8p4dwjq27UsCfHFFXX | infra-1-ci | working |
-| Mac - 1: native M3 benchmark script ($0) — session_01UoYu8rXF999dqGtGZ2tUwK | mac-1-m3-benchmark | working |
+| Mac - 1: native M3 benchmark script ($0) — session_01UoYu8rXF999dqGtGZ2tUwK | mac-1-m3-benchmark | working (v2_portable sized 12x8x8) |
+| Field - 1: physical-camera protocol + display-and-capture kit ($0) — session_01UoYu8quEx7Ltr11RrCXDUB | field-1-physical-testing | working |
 
 ## Queued
 - Camera - 1: Phase 2 preprocessing ablations from Bench - 1 hypotheses ($0), after Bench - 1.
@@ -43,6 +44,15 @@
 - configs/ablation/ doesn't exist yet: Camera - 1 creates it.
 - Provenance/authorization manifest keys are documented but not enforced by `visrec validate`.
 - requirements.lock was frozen on Linux/Py3.13; regenerate on the M3.
+
+## Scope line (stated to owner once, 2026-12-03; not to be re-argued)
+- Not built: live camera capture loops; collection/benchmarks of commercial poker-client
+  footage; any integration with the owner's poker bot projects (pokerscribe). Offline engine
+  work on our own synthetic screens and physical captures of them continues.
+
+## Phase 1 headline (SYNTHETIC, Linux; PR #4)
+- Field acc val detect/oracle/clean: Tesseract 0.037/0.214/0.834; RapidOCR 0.053/0.176/0.679.
+- Bottlenecks: camera degradation > screen localisation; text <8 px unreadable; motion blur.
 
 ## Waiting on owner (GitHub UI; the cloud proxy blocks repo-settings writes)
 - Set default branch to `main`; make repo private; add branch protection on `main`
