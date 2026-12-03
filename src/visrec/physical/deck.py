@@ -59,6 +59,11 @@ class BlockPlan:
     nominal: dict[str, str] = field(default_factory=dict)
     instructions: str = ""
     min_duration_min: float | None = None
+    max_slides: int | None = None          # cap on content slides (rounds stop early, families stay interleaved)
+
+    def n_slides(self, n_families: int) -> int:
+        n = self.slides_per_family * n_families
+        return min(n, self.max_slides) if self.max_slides else n
 
     def __post_init__(self) -> None:
         if self.mode not in ("still", "timed"):
@@ -273,8 +278,13 @@ def build_deck(kit: KitConfig, session: str, display: tuple[int, int], out: str 
     order_rng = np.random.default_rng([int(kit.seed), plan.deck_no, 99])
     for bi, b in enumerate(plan.blocks):
         items: list[int] = []
+        n_target = b.n_slides(len(fam_ids))
+        n_made = 0
         for r in range(b.slides_per_family):
             for fid in [fam_ids[i] for i in order_rng.permutation(len(fam_ids))]:
+                if n_made >= n_target:
+                    break
+                n_made += 1
                 code = slide_code(plan.deck_no, slide_no)
                 vrng = np.random.default_rng([int(kit.seed), plan.deck_no, slide_no])
                 fam = scaled[fid]
@@ -369,8 +379,8 @@ def session_counts(kit: KitConfig, session: str, holdout: Holdout, manifest: dic
     else:
         nf = len(session_families(kit, plan, holdout))
         for b in plan.blocks:
-            n = b.slides_per_family * nf * (2 if b.twins else 1)
-            cycles, steps = block_steps(kit, b, b.slides_per_family * nf, float(kit.interval_s))
+            n = b.n_slides(nf) * (2 if b.twins else 1)
+            cycles, steps = block_steps(kit, b, b.n_slides(nf), float(kit.interval_s))
             dur = steps * float(kit.interval_s) if b.mode == "timed" else 0.0
             rows.append((b.name, b.mode, b.nominal, n, n if b.mode == "still" else 0, dur, b.twins, b.instructions))
     blocks, total_min = [], float(tm["session_overhead_min"])

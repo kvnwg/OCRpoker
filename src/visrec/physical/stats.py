@@ -76,18 +76,18 @@ def plan_kit(kit: Any, holdout: Any, p: float = 0.90, rho_field: float = 0.2, rh
         for b in plan.blocks:
             for fid in fam_ids:
                 role = holdout.split_for(name, fid) or "dev"
-                n = b.slides_per_family
+                n = b.n_slides(len(fam_ids)) / len(fam_ids)     # max_slides spreads over families
                 if b.mode == "still":
                     parts[role]["photos"] += n
                     parts[role]["fields"] += n * nf[fid]
                     parts[role]["neff"] += n * nf[fid] / deff_still
                 else:
-                    cycles, _ = block_steps(kit, b, b.slides_per_family * len(fam_ids), float(kit.interval_s))
+                    cycles, _ = block_steps(kit, b, b.n_slides(len(fam_ids)), float(kit.interval_s))
                     d = n * cycles
                     parts[role]["displays"] += d
                     parts[role]["fields"] += d * K * nf[fid]
                     parts[role]["neff"] += d * K * nf[fid] / deff_video
-        out["sessions"][name] = {role: {"photos": int(v["photos"]), "video_displays": int(v["displays"]),
+        out["sessions"][name] = {role: {"photos": int(round(v["photos"])), "video_displays": int(round(v["displays"])),
                                         "fields": int(v["fields"]), "neff": int(v["neff"]),
                                         "half_width_at_p": round(half_width(p, v["neff"]), 4),
                                         "half_width_worst": round(half_width(0.5, v["neff"]), 4)}

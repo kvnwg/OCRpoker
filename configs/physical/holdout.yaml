@@ -7,6 +7,8 @@
 # test_ood_families: whole interface families, held out in every session (test_ood).
 # The family draw is public and reproducible: rank families by the SHA-256 key below, take 25%.
 # seed = kit seed = sealing date, fixed before any family was rendered.
+# Re-sealed 2026-12-03, still before any capture: pilot session P0 added to dev_sessions (development
+# only, shows development families only); test_sessions and test_ood_families unchanged.
 kit_id: pk1
 sealed_on: "2026-12-03"
 families: [pf00, pf01, pf02, pf03, pf04, pf05, pf06, pf07, pf08, pf09, pf10, pf11, pf12, pf13, pf14, pf15, pf16, pf17, pf18, pf19, pf20, pf21, pf22, pf23]
@@ -17,5 +19,5 @@ draw:
   key: "sha256(f'{seed}:holdout:family:{family}'), smallest first"
 test_ood_families: [pf00, pf02, pf04, pf16, pf18, pf22]
 test_sessions: [S3]
-dev_sessions: [S1, S2, S4]
-seal_sha256: 4d001aab33b4a54b459faa67051a6668b607531e2a10545b6c2703b5bc27c5f3
+dev_sessions: [P0, S1, S2, S4]
+seal_sha256: efd77eccc1d9e7e70149ddb6920fc1bea37c433982d11af58d7add897438a13d

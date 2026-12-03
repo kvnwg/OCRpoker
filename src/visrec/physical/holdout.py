@@ -23,7 +23,7 @@ from typing import Any
 import yaml
 
 #: canonical SHA-256 of configs/physical/holdout.yaml (all keys except ``seal_sha256``)
-SEALED_SHA256 = "4d001aab33b4a54b459faa67051a6668b607531e2a10545b6c2703b5bc27c5f3"
+SEALED_SHA256 = "efd77eccc1d9e7e70149ddb6920fc1bea37c433982d11af58d7add897438a13d"
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 

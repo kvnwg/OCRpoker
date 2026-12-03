@@ -108,7 +108,7 @@ Detection is reported as found / missed / incorrect (IoU < 0.95) / IoU / corner 
 ## 5. Sessions
 
 One whole session and whole families are held out **before any capture** by the sealed assignment
-`configs/physical/holdout.yaml` (seal `4d001aab33b4…`, pinned in `src/visrec/physical/holdout.py`;
+`configs/physical/holdout.yaml` (seal `efd77eccc1d9…`, pinned in `src/visrec/physical/holdout.py`;
 `visrec physical seal`, ingest, split and `device_session.sh` refuse to run if it was changed):
 
 - **test session: S3**, the whole session (`test_id`);

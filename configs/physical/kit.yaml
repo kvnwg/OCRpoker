@@ -26,6 +26,7 @@ time_model:
 #   angle:    frontal (~0 deg) | oblique (~30 deg) | steep (~50 deg), camera yaw vs screen normal
 #   lighting: room_on | dark (room lights off, screen only) | glare (lamp reflected in the screen)
 #   support:  tripod | handheld;  motion (video): static | steady | walk | arc | shake
+#   natural:  the pilot (P0) asks for captures "the way you normally would"; distance/angle are measured
 blocks:
   baseline:      {mode: still, slides_per_family: 3, twins: true,
                   nominal: {distance: mid, angle: frontal, lighting: room_on, support: tripod},
@@ -58,11 +59,21 @@ blocks:
                   instructions: "Room lights OFF. Handheld, stand still."}
   v_shake:       {mode: timed, slides_per_family: 4, nominal: {distance: mid, angle: varied, lighting: room_on, support: handheld, motion: shake},
                   instructions: "Deliberate motion: small shakes, tilts and quick re-framing; keep the screen mostly in view."}
+  pilot_stills:  {mode: still, slides_per_family: 2, max_slides: 20,
+                  nominal: {distance: natural, angle: natural, lighting: natural, support: handheld},
+                  instructions: "Photograph the slides the way you normally would (your usual distance, angle, room light, handheld). One photo per slide."}
+  pilot_video:   {mode: timed, slides_per_family: 2, max_slides: 30,
+                  nominal: {distance: natural, angle: natural, lighting: natural, support: handheld, motion: natural},
+                  instructions: "Film the slideshow the way you normally would, handheld, for the whole block (60 s)."}
   long_run:      {mode: timed, slides_per_family: 4, min_duration_min: 65,
                   nominal: {distance: mid, angle: frontal, lighting: room_on, support: tripod, motion: static},
                   instructions: "Phone on a tripod, plugged in, Do Not Disturb on, 1080p 30 fps. Start recording, start playback, leave it running until the END card."}
 
 sessions:
+  # P0 is captured first. Development families only, so no pilot sample can ever be held out (test_ood);
+  # its capture statistics calibrate the simulator (`visrec physical calibrate`).
+  P0: {deck_no: 5, families: dev, title: "Pilot: capture the way you normally would (development only)",
+       blocks: [pilot_stills, pilot_video]}
   S1: {deck_no: 1, families: all, title: "Stills: baseline + condition matrix",
        blocks: [baseline, near_frontal, near_oblique, near_steep, mid_frontal, mid_oblique, mid_steep,
                 far_frontal, far_oblique, far_steep, mid_dark, mid_glare, mid_handheld]}
