@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import numpy as np
 
@@ -22,7 +22,10 @@ INPUT_MODES = {
 
 def run_eval(ds: Dataset, split: str, cfg: PipelineConfig, input_mode: str = "camera",
              limit: int | None = None, engine: OCREngine | None = None,
-             samples: list[Sample] | None = None, warmup: int = 1) -> dict[str, Any]:
+             samples: list[Sample] | None = None, warmup: int = 1,
+             transform: Callable[[np.ndarray, Sample], np.ndarray] | None = None) -> dict[str, Any]:
+    """``transform`` (optional) maps each loaded image before recognition, e.g. the physical
+    track's cropped-marker masking; it is applied identically to the warm-up samples."""
     if input_mode not in INPUT_MODES:
         raise ValueError(input_mode)
     if input_mode == "clean":
@@ -38,8 +41,11 @@ def run_eval(ds: Dataset, split: str, cfg: PipelineConfig, input_mode: str = "ca
             return load_image(ds.root / s.capture["clean_image"])
         return ds.load(s)
 
+    def prep(img: np.ndarray, s: Sample) -> np.ndarray:  # evaluation-only input transform: not timed
+        return transform(img, s) if transform is not None else img
+
     for s in samples[:warmup]:  # exclude one-time model initialisation from latency stats
-        pipe.process(load(s), layouts[s.layout_id], s.sample_id, s.quad)
+        pipe.process(prep(load(s), s), layouts[s.layout_id], s.sample_id, s.quad)
 
     records, timings = [], []
     import time
@@ -48,6 +54,7 @@ def run_eval(ds: Dataset, split: str, cfg: PipelineConfig, input_mode: str = "ca
             t0 = time.perf_counter()
             img = load(s)
             t_load = (time.perf_counter() - t0) * 1000
+            img = prep(img, s)
             rec = pipe.process(img, layouts[s.layout_id], s.sample_id, s.quad)
             rec.timings_ms["load"] = t_load
             rec.timings_ms["end_to_end"] = t_load + rec.timings_ms["total"]

@@ -42,6 +42,14 @@ These describe the code at base `69373d3`. Nothing here is an accuracy claim.
     `opencv-python-headless`.
   - Both are installed at the same version, and `pip check` is clean.
   - Mixing the two wheels can cause import conflicts on some platforms.
-- **Authorization is not enforced.** Provenance and authorization fields for real captures are
-  only proposed (DATASETS.md), and `visrec validate` does not check them yet.
+- **Physical validation is pending.** The physical-camera kit and harness (docs/PHYSICAL_TESTING.md)
+  have only been exercised with the camera simulator (SYNTHETIC end-to-end test). Known design limits:
+  the marker ring biases natural screen detection (`detect` is reported but biased; `detect_masked`
+  is an approximation; the unbiased `twin_detect` exists only for tripod stills); video labels rely on
+  a timestamp alignment that assumes one uninterrupted playback per video; labels are displayed
+  values, legibility under glare is not judged; the data-volume plan rests on assumed correlations
+  until the first physical session measures them; one held-out session bounds day-to-day variation
+  only if it is small (§6 of the protocol).
+- **Authorization is enforced for camera data only.** `visrec validate` requires the provenance and
+  authorization keys for `source: camera` (DATASETS.md); screenshots and synthetic data are exempt.
 - **There is no CI.** Tests run only when someone invokes them.

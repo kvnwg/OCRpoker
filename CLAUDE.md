@@ -21,7 +21,8 @@ Read `MANAGER.md` (state + rules) first if you are the manager session.
 - `src/visrec/` — types, layout, io, geometry (screen, lens), preprocess (op registry),
   engines (tesseract, rapidocr), validate (normalize, gate, calibration), pipeline,
   temporal (video consensus), quality (IQA), data (manifest, split, synth), augment,
-  eval (metrics, runner, ablation, failures, textdet, profiler), tracking, checkpoint, cli.
+  eval (metrics, runner, ablation, failures, textdet, profiler), tracking, checkpoint, cli,
+  physical (marker deck, ingest, sealed hold-out, replay; see docs/PHYSICAL_TESTING.md).
 - `configs/` — pipelines, synth, augment, ablation, promotions.yaml.
 - `tests/unit` (fast), `tests/regression` (frozen benchmark in `tests/regression/frozen`).
 
@@ -33,5 +34,6 @@ visrec synth --config configs/synth/default.yaml --out data/synth_v1
 visrec validate data/synth_v1 && visrec split data/synth_v1
 visrec eval data/synth_v1 --config configs/pipelines/baseline_tesseract.yaml --split val
 visrec ablate data/synth_v1 --ablation configs/ablation/<file>.yaml
+scripts/device_session.sh <session_folder>   # physical captures (owner's Mac), docs/PHYSICAL_TESTING.md
 ```
 `data/` and `runs/` are gitignored; record headline numbers in BENCHMARKS.md with the run name.

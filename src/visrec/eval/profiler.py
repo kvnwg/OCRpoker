@@ -24,6 +24,10 @@ class ResourceSampler:
     interval_s: float = 0.05
     peak_rss_mb: float = 0.0
     samples: int = 0
+    # over-time memory/CPU: when set, (t_s, rss_mb, cpu_s) is appended every ``timeline_interval_s``
+    timeline_interval_s: float | None = None
+    timeline: list[tuple[float, float, float]] = field(default_factory=list)
+    _next_tl: float = 0.0
     _stop: threading.Event = field(default_factory=threading.Event)
     _thread: threading.Thread | None = None
     _t0: float = 0.0
@@ -46,8 +50,14 @@ class ResourceSampler:
     def _loop(self) -> None:
         while not self._stop.is_set():
             try:
-                self.peak_rss_mb = max(self.peak_rss_mb, self._total_rss())
+                rss = self._total_rss()
+                self.peak_rss_mb = max(self.peak_rss_mb, rss)
                 self.samples += 1
+                if self.timeline_interval_s:
+                    now = time.perf_counter() - self._t0
+                    if now >= self._next_tl:
+                        self.timeline.append((round(now, 3), round(rss, 2), round(self._cpu_time() - self._cpu0, 3)))
+                        self._next_tl = now + self.timeline_interval_s
             except Exception:
                 pass
             self._stop.wait(self.interval_s)
@@ -77,7 +87,8 @@ class ResourceSampler:
             "gpu_util": "not_measured",
             "rss_sampling_interval_s": self.interval_s,
             "note": "peak RSS is sampled; short-lived subprocess spikes between samples can be missed",
-        }
+        } | ({"timeline_samples": len(self.timeline), "timeline_interval_s": self.timeline_interval_s}
+             if self.timeline_interval_s else {})
 
 
 def environment_info() -> dict[str, Any]:

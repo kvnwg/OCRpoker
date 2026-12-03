@@ -161,6 +161,211 @@ def cmd_iqa(a: argparse.Namespace) -> int:
     return 0
 
 
+# ----------------------------------------------------------------------------- physical track
+def _wh(v: str) -> tuple[int, int]:
+    w, h = v.lower().split("x")
+    return int(w), int(h)
+
+
+def _csv(v: str | None) -> list[str] | None:
+    return [x for x in v.split(",") if x] if v else None
+
+
+def cmd_phys_seal(a: argparse.Namespace) -> int:
+    from .physical.holdout import SealError, load_holdout
+    try:
+        h = load_holdout(a.holdout)
+    except SealError as e:
+        print(f"SEAL BROKEN: {e}", file=sys.stderr)
+        return 3
+    _print({"sealed": True, **h.to_dict()})
+    return 0
+
+
+def cmd_phys_deck(a: argparse.Namespace) -> int:
+    from .physical.deck import KitConfig, build_deck
+    kit = KitConfig.load(a.kit)
+    sessions = list(kit.sessions) if a.session == "all" else [a.session]
+    over = {"blocks": _csv(a.blocks), "slides_per_family": a.slides_per_family,
+            "min_duration_min": a.min_duration_min}
+    over = {k: v for k, v in over.items() if v is not None}
+    res = []
+    for sname in sessions:
+        out = Path(a.out) / sname if a.session == "all" else Path(a.out)
+        res.append(build_deck(kit, sname, _wh(a.display), out, families_subset=_csv(a.families),
+                              overrides=over or None, interval_s=a.interval))
+    _print(res)
+    return 0
+
+
+def cmd_phys_checklist(a: argparse.Namespace) -> int:
+    from .physical.deck import KitConfig, checklist_markdown
+    from .physical.holdout import load_holdout
+    kit, h = KitConfig.load(a.kit), load_holdout()
+    out = Path(a.out)
+    stale = []
+    for sname in kit.sessions:
+        text = checklist_markdown(kit, sname, h)
+        p = out / f"{sname}.md"
+        if a.check:
+            if not p.exists() or p.read_text() != text:
+                stale.append(str(p))
+        else:
+            out.mkdir(parents=True, exist_ok=True)
+            p.write_text(text)
+    if a.check and stale:
+        print(f"stale checklists (regenerate with `visrec physical checklist`): {stale}", file=sys.stderr)
+        return 1
+    print(f"checklists {'up to date' if a.check else 'written'} in {out}")
+    return 0
+
+
+def cmd_phys_ingest(a: argparse.Namespace) -> int:
+    from .physical.ingest import ingest_session
+    rep = ingest_session(a.session_dir, a.out, a.deck, a.kind, detect_stride=a.detect_stride, link=not a.copy,
+                         photos_dir=a.photos_dir, videos_dir=a.videos_dir)
+    _print({k: rep.get(k) for k in ("uid", "samples", "by_kind", "by_assignment", "by_quad_source", "by_split_role",
+                                    "rejects", "reject_reasons", "gt_rms_px", "warnings")})
+    return 0 if rep.get("samples") else 1
+
+
+def cmd_phys_uid(a: argparse.Namespace) -> int:
+    from .physical.ingest import Ingestor
+    print(Ingestor(a.session_dir, "/nonexistent", a.deck, a.kind).uid)
+    return 0
+
+
+def cmd_phys_merge(a: argparse.Namespace) -> int:
+    from .physical.ingest import merge_datasets
+    m = merge_datasets(a.datasets, a.out)
+    _print({k: m[k] for k in ("uid", "samples", "by_split_role")})
+    return 0
+
+
+def cmd_phys_split(a: argparse.Namespace) -> int:
+    import datetime as dt
+    from .data.manifest import Dataset
+    from .data.split import write_splits
+    from .physical.holdout import load_holdout, physical_split_config
+    ds = Dataset(a.dataset)
+    h = load_holdout(a.holdout)
+    early = sorted({str((s.capture or {}).get("capture_date")) for s in ds.samples
+                    if s.source == "camera" and dt.date.fromisoformat(str((s.capture or {}).get("capture_date")))
+                    < h.sealed_on})
+    if early:
+        print(f"refusing: camera data captured {early} before the hold-out was sealed ({h.sealed_on})", file=sys.stderr)
+        return 2
+    out = write_splits(ds, physical_split_config(ds.samples, h, seed=a.seed, val_fraction=a.val_fraction))
+    out["holdout"] = h.to_dict()
+    (ds.root / "splits.json").write_text(json.dumps(out, indent=1))
+    _print({"summary": out["summary"], "seal_sha256": h.seal_sha256})
+    return 0
+
+
+def cmd_phys_evaluate(a: argparse.Namespace) -> int:
+    from .physical.evaluate import evaluate_dataset
+    s = evaluate_dataset(a.dataset, a.configs, a.report_dir, a.runs, allow_test=a.allow_test,
+                         modes=_csv(a.modes), replay_clock=a.replay, window_s=a.window_min * 60.0,
+                         max_replay_frames=a.max_replay_frames, deck_dir=a.deck, n_boot=a.n_boot,
+                         replay_screen=a.replay_screen)
+    print(f"summary: {Path(a.report_dir) / 'summary.md'} ({s['label']})")
+    return 0
+
+
+def cmd_phys_plan(a: argparse.Namespace) -> int:
+    from .physical.deck import KitConfig
+    from .physical.holdout import load_holdout
+    from .physical.stats import estimate_components, plan_kit, plan_markdown
+    rho_f, rho_k, p = a.rho_field, a.rho_frame, a.p
+    measured = None
+    if a.rows:
+        rows = [json.loads(l) for l in open(a.rows)]
+        measured = estimate_components(rows)
+        rho_f = measured["rho_field"] if measured.get("rho_field") is not None else rho_f
+        rho_k = measured["rho_frame"] if measured.get("rho_frame") is not None else rho_k
+    plan = plan_kit(KitConfig.load(a.kit), load_holdout(), p=p, rho_field=rho_f, rho_frame=rho_k, target=a.target)
+    if measured:
+        plan["measured_components"] = measured
+    print(plan_markdown(plan) if a.markdown else json.dumps(plan, indent=1))
+    return 0
+
+
+def cmd_phys_simulate(a: argparse.Namespace) -> int:
+    from .physical.simulate import simulate_session
+    t = simulate_session(a.deck, a.out, seed=a.seed, capture_date=a.date, photo_size=_wh(a.photo_size),
+                         video_size=_wh(a.video_size), fps=a.fps)
+    _print({"session": a.out, "photos": len(t["photos"]), "videos": [v["file"] for v in t["videos"]],
+            "label": "SYNTHETIC (simulated capture)"})
+    return 0
+
+
+def _add_physical(sub: argparse._SubParsersAction) -> None:
+    ph = sub.add_parser("physical", help="physical-camera validation track (docs/PHYSICAL_TESTING.md)")
+    ps = ph.add_subparsers(dest="pcmd", required=True)
+
+    s = ps.add_parser("seal", help="verify the sealed held-out assignment")
+    s.add_argument("--holdout"); s.add_argument("--verify", action="store_true", help="(default behaviour)")
+    s.set_defaults(fn=cmd_phys_seal)
+
+    s = ps.add_parser("deck", help="build the slideshow deck for one session (or 'all')")
+    s.add_argument("--session", required=True, help="S1..S4 or all"); s.add_argument("--display", required=True,
+                                                                                  help="monitor resolution, e.g. 2560x1440")
+    s.add_argument("--out", required=True); s.add_argument("--kit")
+    s.add_argument("--families", help="comma-separated subset (reduced/smoke decks only)")
+    s.add_argument("--blocks", help="comma-separated subset of the session's blocks (reduced decks only)")
+    s.add_argument("--slides-per-family", type=int); s.add_argument("--min-duration-min", type=float)
+    s.add_argument("--interval", type=float, help="timed playback seconds per slide (reduced decks only)")
+    s.set_defaults(fn=cmd_phys_deck)
+
+    s = ps.add_parser("checklist", help="write (or --check) the printable per-session checklists")
+    s.add_argument("--kit"); s.add_argument("--out", default="docs/physical/checklists")
+    s.add_argument("--check", action="store_true"); s.set_defaults(fn=cmd_phys_checklist)
+
+    s = ps.add_parser("ingest", help="session folder -> dataset (markers, timestamps, provenance)")
+    s.add_argument("session_dir"); s.add_argument("--out", required=True); s.add_argument("--deck")
+    s.add_argument("--kind", choices=["camera", "screen"], default="camera")
+    s.add_argument("--photos-dir"); s.add_argument("--videos-dir")
+    s.add_argument("--detect-stride", type=int, default=1); s.add_argument("--copy", action="store_true",
+                                                                           help="copy media instead of hard-linking")
+    s.set_defaults(fn=cmd_phys_ingest)
+
+    s = ps.add_parser("uid", help="print the dataset id ingest would use for a session folder")
+    s.add_argument("session_dir"); s.add_argument("--deck"); s.add_argument("--kind", choices=["camera", "screen"],
+                                                                           default="camera")
+    s.set_defaults(fn=cmd_phys_uid)
+
+    s = ps.add_parser("merge", help="combine ingested session datasets (acceptance run: test_ood spans sessions)")
+    s.add_argument("datasets", nargs="+"); s.add_argument("--out", required=True); s.set_defaults(fn=cmd_phys_merge)
+
+    s = ps.add_parser("split", help="splits.json under the sealed hold-out")
+    s.add_argument("dataset"); s.add_argument("--holdout"); s.add_argument("--seed", type=int, default=1234)
+    s.add_argument("--val-fraction", type=float, default=0.25); s.set_defaults(fn=cmd_phys_split)
+
+    s = ps.add_parser("evaluate", help="evaluate a physical dataset and write summary.{md,json}")
+    s.add_argument("dataset"); s.add_argument("--configs", nargs="+", required=True)
+    s.add_argument("--report-dir", required=True); s.add_argument("--runs", default="runs")
+    s.add_argument("--allow-test", action="store_true", help="owner acceptance run only: evaluate sealed data")
+    s.add_argument("--modes", help="comma-separated subset of " + ",".join(
+        ("oracle", "detect", "detect_masked", "twin_detect", "twin_oracle", "clean")))
+    s.add_argument("--replay", choices=["wall", "virtual", "off"], default="wall")
+    s.add_argument("--replay-screen", choices=["oracle", "detect"], default="oracle",
+                   help="replay geometry: marker quads from ingest (recognition stage) or natural detection")
+    s.add_argument("--window-min", type=float, default=10.0); s.add_argument("--max-replay-frames", type=int)
+    s.add_argument("--deck"); s.add_argument("--n-boot", type=int, default=1000)
+    s.set_defaults(fn=cmd_phys_evaluate)
+
+    s = ps.add_parser("plan", help="data-volume plan (assumptions, or ICCs measured from --rows)")
+    s.add_argument("--kit"); s.add_argument("--p", type=float, default=0.90)
+    s.add_argument("--rho-field", type=float, default=0.2); s.add_argument("--rho-frame", type=float, default=0.6)
+    s.add_argument("--target", type=float, default=0.02); s.add_argument("--rows", help="field_rows.jsonl of a physical run")
+    s.add_argument("--markdown", action="store_true"); s.set_defaults(fn=cmd_phys_plan)
+
+    s = ps.add_parser("simulate", help="virtual photographer (SYNTHETIC session folder for tests/demos)")
+    s.add_argument("--deck", required=True); s.add_argument("--out", required=True); s.add_argument("--seed", type=int, default=0)
+    s.add_argument("--date"); s.add_argument("--photo-size", default="1600x1200"); s.add_argument("--video-size", default="960x540")
+    s.add_argument("--fps", type=float, default=10.0); s.set_defaults(fn=cmd_phys_simulate)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="visrec", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -211,6 +416,8 @@ def main(argv: list[str] | None = None) -> int:
 
     s = sub.add_parser("iqa", help="image-quality assessment"); s.add_argument("images", nargs="+")
     s.set_defaults(fn=cmd_iqa)
+
+    _add_physical(sub)
 
     a = ap.parse_args(argv)
     return a.fn(a)

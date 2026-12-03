@@ -66,9 +66,14 @@ def _make_ds(tmp_path, layout, samples, imgs=True):
     return tmp_path
 
 
+CAMERA_CAPTURE = {"device_model": "phone", "capture_session": "S1", "capture_date": "2026-12-10",
+                  "distance_bucket": "mid", "angle_bucket": "frontal", "lighting": "room_on",
+                  "monitor_model": "monitor", "content_owner": "project", "authorization": "self"}
+
+
 def test_validate_ok_and_errors(tmp_path, layout):
     good = [Sample(f"s{i}", "t", f"sess{i}", "famA", "camera", {"amount": "1.25", "label": None},
-                   image=f"img/{i}.png") for i in range(3)]
+                   image=f"img/{i}.png", capture=dict(CAMERA_CAPTURE)) for i in range(3)]
     root = _make_ds(tmp_path, layout, good)
     rep = validate_dataset(root)
     assert rep.ok, rep.errors
@@ -104,3 +109,29 @@ def test_write_splits_records_hash(tmp_path, layout):
     out = write_splits(Dataset(root), SplitConfig(seed=5))
     assert len(out["manifest_sha256"]) == 64
     assert sum(v["samples"] for v in out["summary"].values()) == len(s)
+
+
+def test_validate_enforces_camera_provenance(tmp_path, layout):
+    bare = Sample("c0", "t", "sess0", "famA", "camera", {"amount": "1.25"}, image="img/0.png")
+    partial = Sample("c1", "t", "sess1", "famA", "camera", {"amount": "1.25"}, image="img/1.png",
+                     capture={**CAMERA_CAPTURE, "lighting": " ", "capture_date": "10/12/2026"})
+    shot = Sample("c2", "t", "sess2", "famA", "screenshot", {"amount": "1.25"}, image="img/2.png")
+    root = _make_ds(tmp_path, layout, [bare, partial, shot])
+    errs = validate_dataset(root).errors
+    assert sum("c0: camera provenance" in e for e in errs) == 9
+    assert any("c1: camera provenance: capture.lighting missing" in e for e in errs)
+    assert any("c1: camera provenance: capture.capture_date '10/12/2026'" in e for e in errs)
+    assert not any(e.startswith("c2") for e in errs), "provenance keys are enforced for camera only"
+
+
+def test_session_overrides_take_precedence_over_hash_not_ood():
+    s = _samples(n_fam=4, n_sess=6)
+    cfg = SplitConfig(seed=3, ood_families=["fam0"], test_id_fraction=0.0, val_fraction=0.25,
+                      session_overrides={"f1s0": "test_id", "f1s1": "test_id", "f0s0": "test_id"})
+    a = assign_splits(s, cfg)
+    by_id = {x.sample_id: x for x in s}
+    assert {by_id[i].session_id for i in a["test_id"]} == {"f1s0", "f1s1"}  # f0s0 is OOD -> test_ood
+    assert all(by_id[i].interface_family == "fam0" for i in a["test_ood"])
+    assert check_leakage(s, a) == []
+    with pytest.raises(ValueError):
+        assign_splits(s, SplitConfig(session_overrides={"f1s0": "test_ood"}))

@@ -39,17 +39,42 @@ It reports these as **warnings**:
 
 ## Provenance and authorization for real captures
 
-The schema has no dedicated provenance keys. Until it does, put them inside `capture` (allowed
-today). **Proposed** keys for `source: camera`, not yet enforced by code:
+For `source: camera`, `visrec validate` **requires** these keys in `capture` (missing, empty or
+malformed values are errors; `manifest.CAMERA_PROVENANCE_KEYS`):
 
-- `device`, `lens`, `operator`, `captured_at`
-- `content_owner`: who owns what is shown on the screen
-- `authorization`: a reference to written permission to photograph it and use it for research
-- `license`: the terms under which the data may be used
-- `consent`: required if any person is identifiable
+| Key | Meaning |
+|---|---|
+| `device_model` | capture device, e.g. `iPhone 15 Pro` (EXIF is cross-checked by ingest) |
+| `capture_session` | physical capture session (e.g. `S1`); `session_id` is the per-family hold-out unit |
+| `capture_date` | `YYYY-MM-DD` |
+| `distance_bucket` | `near` / `mid` / `far` (measured from the marker quad), or `unknown` |
+| `angle_bucket` | `frontal` / `oblique` / `steep` (measured by PnP, else the nominal block condition) |
+| `lighting` | `room_on` / `dark` / `glare` (nominal, from the deck block or session.yaml) |
+| `monitor_model` | the display that was photographed |
+| `content_owner` | who owns what is shown on the screen |
+| `authorization` | reference to the permission to capture it and use it for research |
 
-Checking these belongs to dataset management (`visrec validate`, ingest scripts), never to
-recognition code. Data without authorization is not ingested.
+Also recorded (not enforced): `license`, `operator`, `consent` (required by policy if any person is
+identifiable; the kit shows none). Data without authorization is not ingested. These checks belong
+to dataset management (`visrec validate`, `visrec physical ingest`), never to recognition code.
+Screenshots (`source: screenshot`) and synthetic data are not subject to the camera keys.
+
+### Physical-kit datasets (`visrec physical ingest`, docs/PHYSICAL_TESTING.md)
+
+Extra `capture` keys written by the kit ingest (informative, not enforced): `capture_uid`,
+`slide` (deck code, kind `marker`/`twin`, block, displayed values), `gt` (assignment
+`marker_id` / `marker_id+timestamp` / `timestamp` / `sequence` / `sequence+content`, quad source
+`markers` / `transferred` / `interpolated` / `nearest`, marker-fit RMS, tags used, slide→image
+homography `H`, ring and content quads), `media` (photo, or video + frame + timestamp + step + phase),
+`nominal` (block conditions), `pose` (PnP view angle, yaw, pitch, distance in mm when the monitor
+width is given), `screen_frac`, `visible_frac`, `text_px`, `clean_image`, `exif`, `kit` (deck id and
+hash, seal), `heldout` (`test_id` / `test_ood` / null), `simulated`.
+
+`session_id` is `<capture_uid>__<family>` (a capture session spans several families; the split's
+family hold-out needs one family per session id). Video samples reference the original file and the
+frame index in decode order; `frame_index/<video>.npz` keeps marker geometry of every decoded frame
+for the real-time replay. `ingest_report.json` lists every rejected input with its reason.
+**Simulated sessions** (`visrec physical simulate`) are always ingested as `source: synthetic`.
 
 ## Split policy (`src/visrec/data/split.py`)
 
@@ -64,6 +89,13 @@ recognition code. Data without authorization is not ingested.
 - **Leakage checks:** `check_leakage` looks for a sample in two splits, a session in two
   splits, and an OOD family outside `test_ood`. `write_splits` refuses to write if it finds
   any. `splits.json` records the manifest SHA-256 and the split config.
+- **`session_overrides`** (optional): explicit `session_id -> train|val|test_id`, applied after
+  `test_ood` and before the hash.
+- **Physical captures** (`visrec physical split`): the sealed `configs/physical/holdout.yaml` decides,
+  not the hash: every sample of a held-out capture session (S3) is `test_id`, every sample of a
+  held-out family is `test_ood` in every session, development sessions are split train/val by the
+  stable hash (no hash-based `test_id`). The command verifies the seal, refuses camera data captured
+  before the seal date and records the seal in `splits.json`.
 
 ## Rules
 

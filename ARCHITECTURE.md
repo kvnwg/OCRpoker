@@ -80,7 +80,8 @@ dataset keeps its layouts in `layouts/*.yaml`, loaded through `LayoutRegistry`.
 | `quality.py` | IQA scores used for stratification only, not for gating |
 | `tracking.py` | Writes `runs/<ts>_<name>/` with config, git state, dataset and split hashes, metrics; `runs/index.jsonl` ledger |
 | `checkpoint.py` | SHA-256-verified checkpoints (calibrators today) |
-| `cli.py` | `visrec engines/synth/validate/split/eval/textdet/ablate/calibrate/threshold/recognize/iqa` |
+| `cli.py` | `visrec engines/synth/validate/split/eval/textdet/ablate/calibrate/threshold/recognize/iqa/physical` |
+| `physical/` | Physical-camera track (docs/PHYSICAL_TESTING.md): `markers` (AprilTag ring, slide codes, homography), `deck` (kit -> decks, offline HTML slideshow, checklists), `holdout` (sealed held-out assignment), `alignment` (video frames -> timed schedule), `ingest` (session folder -> manifest with provenance), `simulate` (virtual photographer), `stats` (design effects, planning, ICC, cluster bootstrap), `replay` (real-time replay, skip-to-latest, stability), `evaluate` (oracle / detect / cropped-marker / twin / clean, summary) |
 
 `visrec eval` refuses to run on `test_*` splits unless `--allow-test` is passed. The ablation
 protocol and `configs/promotions.yaml` (currently empty) are the only route for an op to enter a
@@ -91,6 +92,7 @@ default pipeline. The `configs/ablation/` directory referenced in CLAUDE.md does
 Permission and provenance belong to **dataset management**: the manifest's `source` and
 `capture` fields, `visrec validate`, the split hashes, and the run provenance in `tracking.py`.
 Recognition code (`pipeline.py`, `engines/`, `preprocess/`, `validate/`) takes in-memory arrays
-and a layout, and never inspects where the data came from. Today `validate_dataset` checks
-structure, references, duplicate content and the session→family mapping. It does **not** yet
-enforce the authorization fields proposed in DATASETS.md.
+and a layout, and never inspects where the data came from. `validate_dataset` checks
+structure, references, duplicate content and the session→family mapping, and for `source: camera`
+the provenance and authorization keys listed in DATASETS.md. The physical track's sealed hold-out
+is enforced in `physical/holdout.py` (pinned seal) and `visrec physical split`.

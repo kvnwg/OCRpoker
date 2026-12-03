@@ -33,4 +33,5 @@ testpaths = ["tests"]
 markers = [
   "regression: frozen-benchmark regression tests (need OCR engines installed)",
   "engine: tests that need an OCR engine installed",
+  "e2e: simulated end-to-end physical-session test (runs scripts/device_session.sh)",
 ]

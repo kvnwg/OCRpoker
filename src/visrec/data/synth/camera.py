@@ -215,8 +215,12 @@ def _subpixel_panel(screen: np.ndarray, strength: float) -> np.ndarray:
 
 
 def capture(screen: np.ndarray, ink_boxes: dict[str, tuple[int, int, int, int]], p: CaptureParams,
-            rng: np.random.Generator, fit_in_frame: bool = True) -> Capture:
-    """Simulate a photo of ``screen``. ``p`` may be modified (screen_frac/offset) to fit the frame."""
+            rng: np.random.Generator, fit_in_frame: bool = True, background: np.ndarray | None = None) -> Capture:
+    """Simulate a photo of ``screen``. ``p`` may be modified (screen_frac/offset) to fit the frame.
+
+    ``background`` (optional, BGR of size ``p.out_size``) replaces the random scene background, e.g. to
+    keep the same room behind a tripod-mounted camera across shots.
+    """
     Hs, Ws = screen.shape[:2]
     W, H = p.out_size
     if fit_in_frame:
@@ -234,7 +238,7 @@ def capture(screen: np.ndarray, ink_boxes: dict[str, tuple[int, int, int, int]],
     src = np.array([[0, 0], [Ws, 0], [Ws, Hs], [0, Hs]], np.float32)
     Hm = cv2.getPerspectiveTransform(src, quad)
 
-    img = _background(p.out_size, rng)
+    img = _background(p.out_size, rng) if background is None else background.copy()
     cv2.fillConvexPoly(img, bezel_quad.astype(np.int32), p.bezel_color, lineType=cv2.LINE_AA)
 
     scale = cv2.norm(quad[1] - quad[0]) / Ws

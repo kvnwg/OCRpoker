@@ -21,6 +21,10 @@ Sample schema (keys marked * are required)::
                       (occluded/off-screen): correct output is a non-accepted status
     capture           free-form capture metadata (device, distance, degradation params)
     tags              list of strings
+
+For ``source == "camera"`` the ``capture`` dict must carry the provenance keys in
+``CAMERA_PROVENANCE_KEYS`` (non-empty; ``capture_date`` as YYYY-MM-DD); ``visrec validate``
+reports a missing or empty key as an error. See DATASETS.md.
 """
 from __future__ import annotations
 
@@ -32,11 +36,38 @@ from typing import Any, Iterator
 
 import numpy as np
 
-from ..io.images import load_image, read_video_frame
+from ..io.images import SequentialVideoReader, load_image
 from ..layout import LayoutRegistry
 
 SOURCES = {"camera", "synthetic", "screenshot"}
 REQUIRED = ("sample_id", "layout_id", "session_id", "interface_family", "source", "labels")
+# Provenance every real camera sample must carry in ``capture`` (enforced by validate_dataset).
+CAMERA_PROVENANCE_KEYS = (
+    "device_model",      # capture device, e.g. "iPhone 15 Pro"
+    "capture_session",   # physical capture session (session_id is the per-family hold-out unit)
+    "capture_date",      # YYYY-MM-DD
+    "distance_bucket",   # e.g. near | mid | far (measured or nominal; "unknown" allowed but explicit)
+    "angle_bucket",      # e.g. frontal | oblique | steep
+    "lighting",          # e.g. room_on | dark | glare
+    "monitor_model",     # display that was photographed
+    "content_owner",     # who owns what is shown on the screen
+    "authorization",     # reference to the permission to capture and use it for research
+)
+
+
+def camera_provenance_errors(capture: dict[str, Any] | None) -> list[str]:
+    """Problems with the provenance of one camera sample (empty list = complete)."""
+    cap = capture or {}
+    errs = [f"capture.{k} missing" for k in CAMERA_PROVENANCE_KEYS
+            if cap.get(k) is None or (isinstance(cap.get(k), str) and not cap.get(k).strip())]
+    d = cap.get("capture_date")
+    if d is not None and "capture.capture_date missing" not in errs:
+        import datetime as _dt
+        try:
+            _dt.date.fromisoformat(str(d))
+        except ValueError:
+            errs.append(f"capture.capture_date {d!r} is not YYYY-MM-DD")
+    return errs
 
 
 @dataclass
@@ -81,6 +112,7 @@ class Dataset:
         self._by_id = {s.sample_id: s for s in self.samples}
         layout_dir = self.root / "layouts"
         self.layouts = LayoutRegistry(layout_dir) if layout_dir.exists() else None
+        self._video = SequentialVideoReader()
 
     def __len__(self) -> int:
         return len(self.samples)
@@ -92,7 +124,7 @@ class Dataset:
         if s.image is not None:
             return load_image(self.root / s.image)
         assert s.video is not None and s.frame_index is not None
-        return read_video_frame(self.root / s.video, s.frame_index)
+        return self._video.read(self.root / s.video, s.frame_index)
 
     def split(self, name: str) -> list[Sample]:
         splits = json.loads((self.root / "splits.json").read_text())
@@ -167,6 +199,9 @@ def validate_dataset(root: str | Path, decode_images: bool = True) -> Validation
         seen.add(sid)
         if s.source not in SOURCES:
             rep.errors.append(f"{sid}: source {s.source!r} not in {sorted(SOURCES)}")
+        if s.source == "camera":
+            for e in camera_provenance_errors(s.capture):
+                rep.errors.append(f"{sid}: camera provenance: {e}")
         if (s.image is None) == (s.video is None):
             rep.errors.append(f"{sid}: exactly one of image/video required")
         if s.video is not None and s.frame_index is None:

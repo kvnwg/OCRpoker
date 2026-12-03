@@ -3,6 +3,8 @@
 * ``test_ood``  : entire interface families, never seen in train/val.
 * ``train`` / ``val`` / ``test_id`` : remaining data, split by *recording session*
   (all frames of a session land in the same split).
+* ``session_overrides`` (optional): explicit session -> split assignments that take precedence
+  over the hash (but never over ``test_ood``); used for the sealed physical hold-out session.
 
 Assignment is a pure function of (group key, seed) via SHA-256, so it is
 stable when samples are added: existing groups never move between splits.
@@ -33,6 +35,8 @@ class SplitConfig:
     test_id_fraction: float = 0.2
     # real camera data and synthetic data can be restricted per split
     eval_sources: list[str] | None = None  # e.g. ["camera"] once real data exists
+    # explicit {session_id: split}; applied after test_ood, before the hash (sealed hold-out sessions)
+    session_overrides: dict[str, str] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return dict(self.__dict__)
@@ -46,10 +50,16 @@ def assign_splits(samples: list[Sample], cfg: SplitConfig) -> dict[str, list[str
         n = max(1, round(len(families) * cfg.ood_family_fraction)) if len(families) > 1 else 0
         ood = set(sorted(families, key=lambda f: _u("family:" + f, cfg.seed))[:n])
 
+    overrides = cfg.session_overrides or {}
+    bad = sorted({v for v in overrides.values()} - {"train", "val", "test_id"})
+    if bad:
+        raise ValueError(f"session_overrides may only assign train/val/test_id, got {bad}")
     splits: dict[str, list[str]] = defaultdict(list)
     for s in samples:
         if s.interface_family in ood:
             name = "test_ood"
+        elif s.session_id in overrides:
+            name = overrides[s.session_id]
         else:
             u = _u("session:" + s.session_id, cfg.seed)
             if u < cfg.test_id_fraction:
