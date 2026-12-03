@@ -60,6 +60,11 @@
 - 2026-12-03: owner restated deliverable as general offline OCR + controlled testing.
   Continue generic offline work under docs/TESTING_SCOPE.md; no poker-table-specific recognition.
 
+- 2026-12-03: owner REPORTED (not independently verified) a GGPoker Game Security arrangement
+  (Testing Hub, controlled evaluation, no public real-money play). Noted without adverse inference.
+  Engineering boundaries unchanged: no live capture of / recognition tuned to poker-table interfaces.
+  Not to be re-argued; continue all supported work.
+
 ## Phase 1 headline (SYNTHETIC, Linux; PR #4)
 - Field acc val detect/oracle/clean: Tesseract 0.037/0.214/0.834; RapidOCR 0.053/0.176/0.679.
 - Bottlenecks: camera degradation > screen localisation; text <8 px unreadable; motion blur.
