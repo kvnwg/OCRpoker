@@ -74,7 +74,10 @@ def generate(cfg: dict[str, Any], out: str | Path) -> dict[str, Any]:
     if (out / "manifest.jsonl").exists():
         raise FileExistsError(f"{out} already contains a dataset")
     rng = np.random.default_rng(cfg["seed"])
-    fonts = find_fonts(cfg.get("fonts") or None) if cfg.get("fonts") else find_fonts()
+    font_dirs = cfg.get("font_dirs") or None  # optional: search only these dirs (portable datasets)
+    fonts = find_fonts(cfg["fonts"], font_dirs) if cfg.get("fonts") else find_fonts(font_dirs=font_dirs)
+    if font_dirs and not fonts:
+        raise RuntimeError(f"no candidate fonts found in font_dirs={font_dirs}")
     cam = cfg["camera"]
     vis_thr = cfg.get("visibility_threshold", 0.98)
     samples: list[Sample] = []

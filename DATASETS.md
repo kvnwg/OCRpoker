@@ -98,9 +98,10 @@ Checked on 2026-12-03:
 | ONNX Runtime 1.29.0 | MIT | package metadata |
 | OpenCV (opencv-python-headless / opencv-python 5.1.0.95) | Apache-2.0 | package metadata |
 | NumPy 2.5.3 | BSD-3-Clause (plus 0BSD, MIT, Zlib, CC0-1.0 for bundled parts) | package metadata |
-| Pillow 13.0.0.post1 | MIT-CMU | package metadata |
+| Pillow 13.0.0 (lock corrected from 13.0.0.post1, which is not on PyPI) | MIT-CMU | package metadata |
 | PyYAML 6.0.3 | MIT | package metadata |
 | psutil 7.2.2 | BSD-3-Clause | package metadata |
+| Vendored fonts in `assets/fonts/` (DejaVu 2.37; Liberation 2.1.5; JetBrains Mono 2.304) | Bitstream Vera (+ public-domain DejaVu changes); SIL OFL 1.1; SIL OFL 1.1 | license files and provenance in `assets/fonts/` (Debian package copyright files; font name tables) |
 
 **Unverified:**
 - **System Tesseract package:** the exact build and the license of a distro or Homebrew build

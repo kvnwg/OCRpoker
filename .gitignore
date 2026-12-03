@@ -10,3 +10,8 @@ dist/
 /runs/
 !tests/regression/frozen/**
 .DS_Store
+
+# native benchmark (scripts/m3_benchmark.sh): venv and per-machine hostname-hash salt
+/.venv-m3/
+/.m3_host_salt
+/reports/non-native/

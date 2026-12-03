@@ -1,0 +1,34 @@
+# v2 PORTABLE synthetic benchmark: identical to default.yaml except
+#   - font_dirs: only the fonts vendored in assets/fonts are used (no system fonts), so Linux and
+#     macOS render from the same font files;
+#   - a new seed (v2 is a new dataset version, not a regeneration of v1).
+# Expected hashes (Linux reference): configs/synth/v2_portable.expected.json.
+# Used to exercise the pipeline and stress individual degradations; NOT a replacement for real
+# held-out captures. Results on it are SYNTHETIC.
+seed: 20261204
+font_dirs: [assets/fonts]
+n_families: 8
+sessions_per_family: 6
+frames_per_session: 10
+font_px_range: [14, 44]       # on the rendered canvas
+visibility_threshold: 0.98    # fields less visible than this are labelled null (unreadable)
+write_clean: true             # also save the pristine screen render (upper-bound reference)
+camera:
+  out_sizes: [[1920, 1080], [1600, 1200], [1280, 960], [1024, 768]]
+  screen_frac: [0.5, 0.92]   # fraction of frame width covered by the screen (distance)
+  yaw: [-35, 35]
+  pitch: [-25, 25]
+  roll: [-8, 8]
+  offset: [-0.06, 0.06]
+  frame_jitter: {yaw: 1.5, pitch: 1.5, roll: 0.8, screen_frac: 0.02, offset: 0.008}
+  moire: {p: 0.5, strength: [0.2, 0.9]}
+  glare: {p: 0.4, n: [1, 2], sigma: [0.05, 0.25], intensity: [0.15, 0.7]}
+  lens_k1: [-0.12, 0.12]
+  motion: {p: 0.4, length: [1, 10]}
+  defocus: {p: 0.3, radius: [0.5, 2.5]}
+  gain: [0.6, 1.5]
+  gamma: [0.8, 1.25]
+  wb: [0.8, 1.2]
+  noise_sigma: [0.5, 7]
+  jpeg_quality: [40, 95]
+  occlusion: {p: 0.15}
