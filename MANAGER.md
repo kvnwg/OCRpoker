@@ -35,7 +35,7 @@
 | Infra - 1: CI + hygiene ($0) — session_01UoYu8p4dwjq27UsCfHFFXX | infra-1-ci | merged (PR 3), archived |
 | Mac - 1: native M3 benchmark script ($0) — session_01UoYu8rXF999dqGtGZ2tUwK | mac-1-m3-benchmark | working (v2_portable sized 12x8x8) |
 | Field - 1: physical-camera protocol + display-and-capture kit ($0) — session_01UoYu8quEx7Ltr11RrCXDUB | field-1-physical-testing | working (+pilot P0, synth calibration) |
-| Field - 2: live acquisition harness ($0) — session_01UoYu8sTrH7e4LgWyr5a6PP | field-2-live-acquisition | working |
+| Field - 2: live acquisition harness ($0) — session_01UoYu8sTrH7e4LgWyr5a6PP | field-2-live-acquisition | STOPPED 2026-12-03, archived, not merged |
 
 ## Queued
 - Camera - 1: Phase 2 preprocessing ablations from Bench - 1 hypotheses ($0), after Bench - 1.
@@ -52,6 +52,9 @@
   integration with gameplay/strategy systems.
 - Owner's working rules: no attributing intentions; separate facts from assumptions; state
   limitations once, concisely; keep working.
+
+- 2026-12-03: owner stated live capture is needed for GGPoker. Live-capture work (T4) is
+  withdrawn; Field - 2 stopped, branch not merged. Not to be rebuilt.
 
 ## Phase 1 headline (SYNTHETIC, Linux; PR #4)
 - Field acc val detect/oracle/clean: Tesseract 0.037/0.214/0.834; RapidOCR 0.053/0.176/0.679.
