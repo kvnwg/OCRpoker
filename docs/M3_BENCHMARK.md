@@ -17,7 +17,7 @@ Linux cloud results (see the structure rule in `BENCHMARKS.md`).
 | Python 3.12 or 3.13, arm64 | `brew install python@3.13` | The script needs ≥ 3.11 and picks `python3.13`, `python3.12`, `python3.11`, then `python3`. The pinned `numpy==2.5.3` needs ≥ 3.12. Override with `--python /path/to/python3`. macOS's own `/usr/bin/python3` is too old. |
 | Tesseract | `brew install tesseract` | Must be on `PATH`. The script never installs it. |
 | Network (first run only) | — | `pip` downloads the pinned wheels from PyPI into `.venv-m3/`. Nothing is installed system-wide. |
-| Disk | about 1 GB free | `.venv-m3/` (packages, including the bundled RapidOCR ONNX models) plus `data/v2_portable/` (768 images plus clean renders; size is listed in the PR). |
+| Disk | about 1 GB free | `.venv-m3/` (packages, including the bundled RapidOCR ONNX models) plus `data/v2_portable/` (768 images plus clean renders, 147 MB on Linux). |
 
 ## Commands
 
@@ -73,17 +73,29 @@ run one after another, never in parallel.
 
 ## Expected runtime
 
-This is an **estimate**, not a measurement. It is extrapolated from the Linux cloud container,
-where the forced full run took **TBD** (4 vCPU Xeon @ 2.3 GHz; breakdown in the PR). The M3 has not
-been timed.
+The M3 column is an **estimate**, not a measurement: the M3 has not been timed. The Linux column
+was measured in the cloud container (4 vCPU Intel Xeon @ 2.3 GHz, 15.7 GB) on 2026-12-03, with the
+forced full run `3a4b9a8152-20261203T191831Z` and two reference generations of `v2_portable`.
 
-| step | Linux cloud (measured, forced run) | M3 (estimate) |
+| step | Linux cloud (measured) | M3 (estimate) |
 |---|---|---|
-| first-run venv install | depends on network | 1–3 min |
-| frozen set, 2 configs × 2 modes | TBD | TBD |
-| generate v2_portable (first run only) | TBD | TBD |
-| eval val, 2 configs + textdet × 2 | TBD | TBD |
-| **total** | TBD | **TBD (target < 30 min)** |
+| first-run venv install (`.venv-m3`) | network-bound; not timed | 1–3 min |
+| generate `v2_portable`, 768 images (first run only) | 385.5 s and 373.3 s (two runs) | ≤ 6.5 min |
+| frozen set, 2 configs × detect/oracle | 39 s | ≤ 1 min |
+| validate + split | 4 s | < 10 s |
+| eval `val` (80 images), 2 configs | 61 s | ≤ 1.5 min |
+| textdet `val`, 2 engines | 59 s | ≤ 1.5 min |
+| **total, first run** | **≈ 9.2 min** (generation + 2m45s for the remaining steps) | **≈ 10–13 min, including venv** |
+| **total, re-run** (venv and dataset reused) | **2m45s** | **≤ 3 min** |
+| `--quick` (first run, 96-image dataset) | ≈ 1.1 min (48 s generation + 17 s of other steps) | ≤ 2 min |
+
+How the estimate was made: the M3 figures assume the M3 is at least as fast per core as this cloud
+vCPU, since every step is CPU-bound and runs sequentially. That assumption is not verified.
+
+- Even if the M3 were 2× slower, the first run would stay under the 30-minute target.
+- The largest unknown is Homebrew Tesseract's threading (OpenMP) on macOS. It dominates the
+  Tesseract rows.
+- Peak memory in the Linux run was 227 MB, well below 8 GB.
 
 ## Outputs
 
