@@ -54,14 +54,35 @@ FONT_CANDIDATES = [
 KINDS = ["integer", "decimal", "currency", "percent", "time", "text"]
 
 
-def find_fonts(candidates: list[str] = FONT_CANDIDATES) -> dict[str, Path]:
+REPO_ROOT = Path(__file__).resolve().parents[4]
+
+
+def resolve_font_dirs(font_dirs: list[str]) -> list[Path]:
+    """Resolve configured font dirs: absolute, else relative to CWD, else relative to the repo root.
+
+    A missing directory is an error (never fall back to system fonts silently)."""
+    out = []
+    for d in font_dirs:
+        p = Path(d).expanduser()
+        if not p.is_absolute() and not p.is_dir():
+            p = REPO_ROOT / p
+        if not p.is_dir():
+            raise FileNotFoundError(f"font_dirs entry not found: {d}")
+        out.append(p.resolve())
+    return out
+
+
+def find_fonts(candidates: list[str] = FONT_CANDIDATES, font_dirs: list[str] | None = None) -> dict[str, Path]:
+    """Locate candidate fonts. With ``font_dirs`` set, ONLY those dirs are searched (portable,
+    platform-independent datasets); otherwise the system ``FONT_DIRS`` are searched."""
     found: dict[str, Path] = {}
     wanted = set(candidates)
-    for d in FONT_DIRS:
-        p = Path(d).expanduser()
+    dirs = resolve_font_dirs(font_dirs) if font_dirs else [Path(d).expanduser() for d in FONT_DIRS]
+    for p in dirs:
         if not p.exists():
             continue
-        for f in p.rglob("*"):
+        files = p.rglob("*")
+        for f in (sorted(files) if font_dirs else files):  # system-dir order kept as before (v1 compat)
             if f.name in wanted and f.name not in found:
                 found[f.name] = f
     return {k: found[k] for k in candidates if k in found}

@@ -38,3 +38,8 @@ id_dsa*
 id_ecdsa*
 id_ed25519*
 credentials*.json
+
+# native benchmark (scripts/m3_benchmark.sh): venv and per-machine hostname-hash salt
+/.venv-m3/
+/.m3_host_salt
+/reports/non-native/
