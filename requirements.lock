@@ -1,0 +1,23 @@
+# Exact versions installed by `pip install -e '.[all,dev]'` (Python 3.13.18, Linux x86_64, 2026-12-03).
+# Project deps + their transitive deps only. Install: pip install -r requirements.lock && pip install -e . --no-deps
+# The Tesseract binary is a system package and is not covered here.
+colorama==0.4.6 ; sys_platform == "win32"
+flatbuffers==25.12.19
+iniconfig==2.3.0
+numpy==2.5.3
+onnxruntime==1.29.0
+opencv-python==5.1.0.95
+opencv-python-headless==5.1.0.95
+packaging==26.3
+pillow==13.0.0.post1
+pluggy==1.6.0
+protobuf==7.36.1
+psutil==7.2.2
+pyclipper==1.4.0
+Pygments==2.21.0
+pytesseract==0.3.13
+pytest==9.1.1
+PyYAML==6.0.3
+rapidocr-onnxruntime==1.2.3
+shapely==2.2.0
+six==1.17.0
