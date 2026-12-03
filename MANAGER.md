@@ -29,10 +29,10 @@
 ## Workers
 | name | branch | status |
 |---|---|---|
-| Bench - 1: Phase 1 baseline, synthetic ($0) — session_01UoYu8oHUpvEvGoEsM7bVit | bench-1-phase1-baseline | PR #4 ready, waiting for CI |
+| Bench - 1: Phase 1 baseline, synthetic ($0) — session_01UoYu8oHUpvEvGoEsM7bVit | bench-1-phase1-baseline | merged (PR 4), archived |
 | Docs - 1: core docs + pinned deps ($0) | docs-1-project-docs | merged (PR 1), archived |
-| Engines - 1: PP-OCRv5 adapter ($0) — session_01UoYu8qbFUdFkDkbeKVUyzp | engines-1-ppocrv5 | PR #2 ready, waiting for CI |
-| Infra - 1: CI + hygiene ($0) — session_01UoYu8p4dwjq27UsCfHFFXX | infra-1-ci | working |
+| Engines - 1: PP-OCRv5 adapter ($0) — session_01UoYu8qbFUdFkDkbeKVUyzp | engines-1-ppocrv5 | merged (PR 2), archived |
+| Infra - 1: CI + hygiene ($0) — session_01UoYu8p4dwjq27UsCfHFFXX | infra-1-ci | merged (PR 3), archived |
 | Mac - 1: native M3 benchmark script ($0) — session_01UoYu8rXF999dqGtGZ2tUwK | mac-1-m3-benchmark | working (v2_portable sized 12x8x8) |
 | Field - 1: physical-camera protocol + display-and-capture kit ($0) — session_01UoYu8quEx7Ltr11RrCXDUB | field-1-physical-testing | working (+pilot P0, synth calibration) |
 | Field - 2: live acquisition harness ($0) — session_01UoYu8sTrH7e4LgWyr5a6PP | field-2-live-acquisition | working |
