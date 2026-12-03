@@ -102,7 +102,8 @@ enforce the authorization fields proposed in DATASETS.md.
 superseded runs on the same ref cancelled). Steps: `scripts/check_repo_hygiene.py` (fails on
 tracked files > 5 MB, weight/data/credential extensions or names, or anything under `/data`,
 `/runs`, `/models`; `tests/regression/frozen/` is exempt from the name rules only), apt
-`tesseract-ocr`, `pip install -r requirements.lock && pip install -e . --no-deps`,
+`tesseract-ocr` plus the font packages the synthetic renderer looks for (`find_fonts()`; a
+different font set changes seeded renders and failed an engine test on the first run), `pip install -r requirements.lock && pip install -e . --no-deps`,
 `python -m pytest -q`. Actions are pinned to commit SHAs, `permissions: contents: read`, no secrets.
 
 Measured locally (2026-12-03, Linux x86_64 cloud container, clean venv, `PIP_NO_CACHE_DIR=1`,
@@ -112,4 +113,8 @@ same commands as CI): apt install 4.4 s, pip install 25.7 s, hygiene + pytest 2.
 Budget: GitHub bills each job rounded up to the whole minute, so a run under 60 s costs
 1 minute. At 150 runs/month that is **~150 of the 2,000 free Linux minutes (7.5 %)**; even at
 the 15-minute timeout ceiling every run would cost 2,250, so the timeout, not normal use, is the
-only way to exceed the allowance. Runner wall time is recorded below once measured.
+only way to exceed the allowance.
+
+Measured on GitHub (PR #3, run 47178260347, commit 145efc8, cold pip cache): job wall time
+**43 s** (apt + fonts 15 s, pip 11 s, pytest 2 s; 108 passed, 5 skipped), so 1 billed minute
+per run and **~150 min/month** at 150 runs.
