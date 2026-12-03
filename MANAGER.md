@@ -26,9 +26,10 @@
 |---|---|---|
 | Bench - 1: Phase 1 baseline benchmark ($0) — session_01UoYu8oHUpvEvGoEsM7bVit | bench-1-phase1-baseline | working |
 | Docs - 1: core docs + pinned deps ($0) | docs-1-project-docs | merged (PR 1), archived |
+| Engines - 1: PP-OCRv5 adapter ($0) — session_01UoYu8qbFUdFkDkbeKVUyzp | engines-1-ppocrv5 | working |
 
 ## Queued (not started, to conserve token budget)
-- Engines - 1: PP-OCRv5 via newer RapidOCR/ONNX adapter + benchmark ($0), after Bench - 1.
+
 - Camera - 1: Phase 2 preprocessing ablations from Bench - 1 hypotheses ($0), after Bench - 1.
 
 ## Follow-ups (manager-level, unscheduled)
