@@ -8,6 +8,8 @@ dist/
 # generated data and experiment output (never commit datasets or runs)
 /data/
 /runs/
+# OCR model weights: fetched by scripts/fetch_models.py, never committed
+/models/
 !tests/regression/frozen/**
 .DS_Store
 # model weights, credentials and other artifacts that must never be committed

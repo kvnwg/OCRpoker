@@ -13,13 +13,16 @@ def create_engine(name: str, **params: Any) -> OCREngine:
     if name == "rapidocr":
         from .rapidocr import RapidOCREngine
         return RapidOCREngine(**params)
+    if name == "ppocrv5":
+        from .ppocrv5 import PPOCRv5Engine
+        return PPOCRv5Engine(**params)
     raise ValueError(f"unknown engine {name!r}")
 
 
 def available_engines() -> dict[str, str]:
     """Map engine name -> version string, for engines importable in this environment."""
     out: dict[str, str] = {}
-    for name in ("tesseract", "rapidocr"):
+    for name in ("tesseract", "rapidocr", "ppocrv5"):
         try:
             out[name] = create_engine(name).version()
         except EngineUnavailable:

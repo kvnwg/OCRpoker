@@ -95,7 +95,9 @@ Checked on 2026-12-03:
 | pytesseract 0.3.13 | Apache-2.0 | package metadata |
 | rapidocr-onnxruntime 1.2.3 (bundles PP-OCRv3 det/rec + ppocr v2.0 cls ONNX models) | Apache-2.0 | package metadata; RapidAI/RapidOCR `LICENSE` |
 | PaddleOCR models (upstream of the bundled ONNX) | Apache-2.0 | PaddlePaddle/PaddleOCR `LICENSE` |
-| ONNX Runtime 1.29.0 | MIT | package metadata |
+| PP-OCRv5_mobile_det / PP-OCRv5_mobile_rec / en_PP-OCRv5_mobile_rec ONNX (official PaddlePaddle exports, fetched by `scripts/fetch_models.py`, not committed) | Apache-2.0 | `license: apache-2.0` in each Hugging Face model card (huggingface.co/PaddlePaddle/`<name>`_onnx at the revision pinned in `engines/ppocrv5.py`) |
+| ONNX Runtime 1.29.0 (also used by the `ppocrv5` engine) | MIT | package metadata |
+| pyclipper 1.4.0 (`ppocrv5` extra; also a rapidocr dependency) | MIT | package metadata |
 | OpenCV (opencv-python-headless / opencv-python 5.1.0.95) | Apache-2.0 | package metadata |
 | NumPy 2.5.3 | BSD-3-Clause (plus 0BSD, MIT, Zlib, CC0-1.0 for bundled parts) | package metadata |
 | Pillow 13.0.0.post1 | MIT-CMU | package metadata |
@@ -105,8 +107,11 @@ Checked on 2026-12-03:
 **Unverified:**
 - **System Tesseract package:** the exact build and the license of a distro or Homebrew build
   have not been checked. Tesseract is not installed in the cloud container.
-- **Model weights vs code license:** that the bundled ONNX weights carry the same license as
-  the PaddleOCR code is assumed from the repo `LICENSE`. No separate model card was checked.
+- **Model weights vs code license:** that the ONNX weights bundled in rapidocr-onnxruntime
+  carry the same license as the PaddleOCR code is assumed from the repo `LICENSE`. No separate
+  model card was checked. The PP-OCRv5 ONNX license comes from the Hugging Face card metadata
+  only. The `en_PP-OCRv5_mobile_rec_onnx` card contains nothing but that metadata. No `NOTICE`
+  file or model-specific terms were found, and none were looked for beyond the card.
 - **Transitive dependencies:** the licenses of the packages pulled in indirectly
   (onnxruntime → protobuf, flatbuffers; rapidocr → shapely, pyclipper, six) have not been
   reviewed.
