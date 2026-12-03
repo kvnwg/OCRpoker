@@ -88,19 +88,22 @@ run one after another, never in parallel.
 
 The M3 column is an **estimate**, not a measurement: the M3 has not been timed. The Linux column
 was measured in the cloud container (4 vCPU Intel Xeon @ 2.3 GHz, 15.7 GB) on 2026-12-03, with the
-forced full run `3a4b9a8152-20261203T191831Z` and two reference generations of `v2_portable`.
+forced full run `3a4b9a8152-20261203T192703Z` (3 configs: tesseract, rapidocr, ppocrv5, with
+PP-OCRv5 models fetched) and two reference generations of `v2_portable`.
 
 | step | Linux cloud (measured) | M3 (estimate) |
 |---|---|---|
 | first-run venv install (`.venv-m3`) | network-bound; not timed | 1–3 min |
 | generate `v2_portable`, 768 images (first run only) | 385.5 s and 373.3 s (two runs) | ≤ 6.5 min |
-| frozen set, 2 configs × detect/oracle | 39 s | ≤ 1 min |
-| validate + split | 4 s | < 10 s |
-| eval `val` (80 images), 2 configs | 61 s | ≤ 1.5 min |
-| textdet `val`, 2 engines | 59 s | ≤ 1.5 min |
-| **total, first run** | **≈ 9.2 min** (generation + 2m45s for the remaining steps) | **≈ 10–13 min, including venv** |
-| **total, re-run** (venv and dataset reused) | **2m45s** | **≤ 3 min** |
-| `--quick` (first run, 96-image dataset) | ≈ 1.1 min (48 s generation + 17 s of other steps) | ≤ 2 min |
+| frozen set, 3 configs × detect/oracle | 52.5 s | ≤ 1 min |
+| validate + split | ≈ 4 s | < 10 s |
+| eval `val` (80 images), 3 configs | 82.0 s | ≤ 1.5 min |
+| textdet `val`, 3 engines | 86.3 s | ≤ 1.5 min |
+| **total, first run** | **≈ 10.2 min** (generation + 3m48s for the remaining steps) | **≈ 11–14 min, including venv** |
+| **total, re-run** (venv and dataset reused) | **3m48s** | **≤ 4 min** |
+| `--quick` (first run, 96-image dataset) | ≈ 1.1 min with 2 configs (48 s generation + 17 s of other steps) | ≤ 2 min |
+
+Without the PP-OCRv5 models, the ppocrv5 rows are skipped. The re-run then measured 2m45s on Linux.
 
 How the estimate was made: the M3 figures assume the M3 is at least as fast per core as this cloud
 vCPU, since every step is CPU-bound and runs sequentially. That assumption is not verified.
@@ -108,7 +111,7 @@ vCPU, since every step is CPU-bound and runs sequentially. That assumption is no
 - Even if the M3 were 2× slower, the first run would stay under the 30-minute target.
 - The largest unknown is Homebrew Tesseract's threading (OpenMP) on macOS. It dominates the
   Tesseract rows.
-- Peak memory in the Linux run was 227 MB, well below 8 GB.
+- Peak memory in the Linux run was 280 MB, well below 8 GB.
 
 ## Outputs
 
