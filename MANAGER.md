@@ -33,12 +33,13 @@
 | Docs - 1: core docs + pinned deps ($0) | docs-1-project-docs | merged (PR 1), archived |
 | Engines - 1: PP-OCRv5 adapter ($0) — session_01UoYu8qbFUdFkDkbeKVUyzp | engines-1-ppocrv5 | merged (PR 2), archived |
 | Infra - 1: CI + hygiene ($0) — session_01UoYu8p4dwjq27UsCfHFFXX | infra-1-ci | merged (PR 3), archived |
-| Mac - 1: native M3 benchmark script ($0) — session_01UoYu8rXF999dqGtGZ2tUwK | mac-1-m3-benchmark | working (v2_portable sized 12x8x8) |
+| Mac - 1: native M3 benchmark script ($0) — session_01UoYu8rXF999dqGtGZ2tUwK | mac-1-m3-benchmark | merged (PR 6), archived |
 | Field - 1: physical-camera protocol + display-and-capture kit ($0) — session_01UoYu8quEx7Ltr11RrCXDUB | field-1-physical-testing | working (+pilot P0, synth calibration) |
 | Field - 2: live acquisition harness ($0) — session_01UoYu8sTrH7e4LgWyr5a6PP | field-2-live-acquisition | STOPPED 2026-12-03, archived, not merged |
 
+| Camera - 1: Phase 2 ablations H1-H5 on v2 ($0) — session_01UoYu8qoQDeTouuPcTDrKgQ | camera-1-phase2-ablations | working |
+
 ## Queued
-- Camera - 1: Phase 2 preprocessing ablations from Bench - 1 hypotheses ($0), after Bench - 1.
 - Bench - 2: PP-OCRv5 + v2_portable Linux reference run ($0), after Engines - 1 and Mac - 1.
 
 ## Follow-ups (manager-level, unscheduled)
@@ -55,6 +56,9 @@
 
 - 2026-12-03: owner stated live capture is needed for GGPoker. Live-capture work (T4) is
   withdrawn; Field - 2 stopped, branch not merged. Not to be rebuilt.
+
+- 2026-12-03: owner restated deliverable as general offline OCR + controlled testing.
+  Continue generic offline work under docs/TESTING_SCOPE.md; no poker-table-specific recognition.
 
 ## Phase 1 headline (SYNTHETIC, Linux; PR #4)
 - Field acc val detect/oracle/clean: Tesseract 0.037/0.214/0.834; RapidOCR 0.053/0.176/0.679.
