@@ -15,8 +15,7 @@ Read `MANAGER.md` (state + rules) first if you are the manager session.
   (`visrec ablate`) + an entry in `configs/promotions.yaml` + `RESEARCH_LOG.md`.
 - Never silently guess: a field value is emitted only with status `accepted`.
 - No paid compute, no external LLM APIs. $0 budget unless the owner approves.
-- Token budget: the whole project is capped at ~500k tokens. Be terse, don't
-  paste data into chat, put results in repo files.
+- Be terse in chat; put results in repo files, not in messages.
 
 ## Layout
 - `src/visrec/` — types, layout, io, geometry (screen, lens), preprocess (op registry),

@@ -3,7 +3,7 @@
 ## Standing rules (from owner)
 - Manager steers workers; workers do heavy work on their own branch + PR; manager merges.
 - Owner decides: money, baseline/gate changes, irreversible actions, outside platforms/permissions, scope.
-- Budget: $0. Token cap ~500k for the whole project (not machine-enforced; manager tracks qualitatively).
+- Budget: $0 compute. "500k tokens" = auto-compact window per session (set by owner via /autocompact), not a project budget.
 - One task per worker. Name: "<Track> - <N>: <what> (<cost>)". Workers report to @parent, don't merge.
 - Effort: max for core algorithms/experiment design, high for coding, medium for write-ups.
 - Working relationship (owner's standing instructions): owner decides; manager advises,
