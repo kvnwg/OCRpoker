@@ -1,0 +1,31 @@
+{
+ "_doc": "Reference hashes for configs/synth/v2_portable.yaml, checked by scripts/m3_benchmark.sh (scripts/m3_bench.py hashes). manifest_sha256 = SHA-256 of manifest.jsonl; media_sha_list_sha256 = SHA-256 of the sorted '<sha256>  <relpath>' lines (sha256sum format) over images/ and clean/; families_json_sha256 = SHA-256 of families.json (embeds the vendored font hashes). Another platform may legitimately produce 'differs' (OpenCV/libjpeg/FreeType builds); that is reported, not a failure.",
+ "reference_platform": "Linux x86_64 cloud container, Python 3.13.18, .venv-m3 installed from requirements.lock (pillow 13.0.0, opencv-python(-headless) 5.1.0.95, numpy 2.5.3), generated 2026-12-03",
+ "determinism_check": "each variant generated twice from scratch on the reference platform; all three hashes identical between the two runs",
+ "generate_wall_s_reference": {"full": [385.5, 373.3], "quick": [48.2, 49.4]},
+ "full": {
+  "config": "configs/synth/v2_portable.yaml",
+  "overrides": {},
+  "samples": 768,
+  "n_media_files": 1536,
+  "manifest_sha256": "ff113ff2ae38c4aa4432c44c17cf5f1bf4b045c7b81f4de5c4d752758be25816",
+  "media_sha_list_sha256": "04cf74b901cb838ea4a32f1540d138a2c894b81a03d150c2c1c632d44f8821b7",
+  "families_json_sha256": "e51a3ed521983dc81de4b4febdfd3fb9ead2e81fc5a9ba7df5b18e6e1d9ce17f"
+ },
+ "quick": {
+  "config": "configs/synth/v2_portable.yaml",
+  "overrides": {"frames_per_session": 1},
+  "samples": 96,
+  "n_media_files": 192,
+  "manifest_sha256": "25e585cba5168fc5c1bbea6eeff0d3647acd81118fda9775de63474cd013c5b4",
+  "media_sha_list_sha256": "bdf8bd82109bb13a582a518513d2c5d1f6da126e9ac75eae860787bd8fb9ee05",
+  "families_json_sha256": "e51a3ed521983dc81de4b4febdfd3fb9ead2e81fc5a9ba7df5b18e6e1d9ce17f"
+ },
+ "frozen": {
+  "dataset": "tests/regression/frozen (committed; must be byte-identical everywhere)",
+  "n_media_files": 32,
+  "manifest_sha256": "38ca42c5946fc4c5a4295464c968118326c9caffb8a8b19f930cb810150470eb",
+  "media_sha_list_sha256": "ccff1d19b4220499267d3cec6a9f2519d95be73b2cf34c403939d43ba6a704d3",
+  "families_json_sha256": "9cbe020bae1c8e1efa84e654a8247b573891bf86746cee72a891bb4f85b993ef"
+ }
+}
