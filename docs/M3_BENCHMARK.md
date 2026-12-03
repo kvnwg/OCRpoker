@@ -4,6 +4,17 @@ One command runs a reproducible benchmark natively on the owner's Mac and writes
 that can be sent back. The results are labelled **NATIVE macOS arm64** and are never mixed with the
 Linux cloud results (see the structure rule in `BENCHMARKS.md`).
 
+> **Required:** macOS **15 or newer** on Apple Silicon, and Python **3.12 or newer** (arm64).
+> The script checks both and stops with a clear message otherwise. Fix:
+>
+> ```bash
+> brew install python@3.12 tesseract      # Python >= 3.12 and Tesseract
+> # macOS older than 15: update macOS (System Settings → General → Software Update)
+> ```
+>
+> Why: the pinned `opencv-python(-headless)==5.1.0.95` has macOS arm64 wheels only for macOS ≥ 15,
+> and the pinned `numpy==2.5.3` needs Python ≥ 3.12. Versions are never floated to work around this.
+
 > **Status:** the script has been tested end to end only on Linux x86_64 with `--force`
 > (labelled NON-NATIVE there). It has **not** been run on a Mac yet. The first Mac run is its
 > validation; if a step fails, send the `summary.md` (it lists failed steps) and the step log.
@@ -12,10 +23,11 @@ Linux cloud results (see the structure rule in `BENCHMARKS.md`).
 
 | need | how | notes |
 |---|---|---|
-| macOS 15 or newer, Apple Silicon | — | The pinned `opencv-python(-headless)==5.1.0.95` publishes macOS arm64 wheels only for macOS ≥ 15. |
+| macOS 15 or newer, Apple Silicon | — | Checked by the script. The pinned `opencv-python(-headless)==5.1.0.95` publishes macOS arm64 wheels only for macOS ≥ 15. |
 | Native arm64 terminal | Terminal / iTerm, *not* "Open using Rosetta" | The script refuses to run under Rosetta. |
-| Python 3.12 or 3.13, arm64 | `brew install python@3.13` | The script needs ≥ 3.11 and picks `python3.13`, `python3.12`, `python3.11`, then `python3`. The pinned `numpy==2.5.3` needs ≥ 3.12. Override with `--python /path/to/python3`. macOS's own `/usr/bin/python3` is too old. |
+| Python 3.12 or 3.13, arm64 | `brew install python@3.12` | Checked by the script, which picks `python3.13`, `python3.12`, then `python3` (first one ≥ 3.12). The pinned `numpy==2.5.3` needs ≥ 3.12. Override with `--python /path/to/python3`. macOS's own `/usr/bin/python3` is too old. |
 | Tesseract | `brew install tesseract` | Must be on `PATH`. The script never installs it. |
+| PP-OCRv5 models (optional) | `.venv-m3/bin/python scripts/fetch_models.py` after the first run | `baseline_ppocrv5.yaml` runs only if its models are present in `models/` (SHA-256 verified). Otherwise it is skipped, and the skip is printed and listed in `summary.md`. The script never downloads models itself. |
 | Network (first run only) | — | `pip` downloads the pinned wheels from PyPI into `.venv-m3/`. Nothing is installed system-wide. |
 | Disk | about 1 GB free | `.venv-m3/` (packages, including the bundled RapidOCR ONNX models) plus `data/v2_portable/` (768 images plus clean renders, 147 MB on Linux). |
 
@@ -51,7 +63,7 @@ run one after another, never in parallel.
 
 ## What it runs
 
-1. **Preflight.** Checks for macOS + arm64 (and that Rosetta is not translating), Python ≥ 3.11,
+1. **Preflight.** Checks for macOS ≥ 15 on arm64 (and that Rosetta is not translating), Python ≥ 3.12,
    and `tesseract` on `PATH`.
 2. **Environment.** Creates `.venv-m3`, then runs `pip install --only-binary=:all: -r requirements.lock`
    and `pip install -e . --no-deps`.
@@ -59,7 +71,8 @@ run one after another, never in parallel.
      It never floats a version.
 3. **Frozen regression set** (`tests/regression/frozen`, 32 images, committed, so byte-identical on
    every platform).
-   - Runs every `configs/pipelines/baseline_*.yaml` whose engine is installed.
+   - Runs every `configs/pipelines/baseline_*.yaml` whose engine is installed. That includes
+     `baseline_ppocrv5.yaml` when its models have been fetched; otherwise it is skipped with a printed note.
    - Each config runs in `detect` mode (the screen is found by the detector) and in `oracle` mode
      (the true screen corners are given).
 4. **v2_portable** (12 families × 8 sessions × 8 frames = 768 images, SYNTHETIC).

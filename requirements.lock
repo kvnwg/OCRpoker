@@ -1,11 +1,6 @@
 # Exact versions installed by `pip install -e '.[all,dev]'` (Python 3.13.18, Linux x86_64, 2026-12-03).
 # Project deps + their transitive deps only. Install: pip install -r requirements.lock && pip install -e . --no-deps
 # The Tesseract binary is a system package and is not covered here.
-# 2026-12-03 (Mac - 1): pillow pin corrected 13.0.0.post1 -> 13.0.0. "13.0.0.post1" was the cloud
-# container's preinstalled build and does not exist on PyPI, so this lock could not be installed
-# anywhere. 13.0.0 is the matching PyPI release (wheels for Linux x86_64 and macOS arm64).
-# opencv-python(-headless)==5.1.0.95 ships macOS arm64 wheels for macOS >= 15 only; numpy==2.5.3
-# needs Python >= 3.12.
 colorama==0.4.6 ; sys_platform == "win32"
 flatbuffers==25.12.19
 iniconfig==2.3.0

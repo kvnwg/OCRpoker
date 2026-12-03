@@ -52,21 +52,25 @@ fi
 if [ "$OS" = "Darwin" ]; then
   MACOS_VER="$(sw_vers -productVersion 2>/dev/null || echo 0)"
   MACOS_MAJOR="${MACOS_VER%%.*}"
-  if [ "${MACOS_MAJOR:-0}" -lt 15 ] 2>/dev/null; then
-    say "WARNING: macOS $MACOS_VER. The pinned opencv-python(-headless)==5.1.0.95 publishes macOS arm64 wheels only for macOS >= 15; installation will likely fail."
+  case "$MACOS_MAJOR" in ''|*[!0-9]*) MACOS_MAJOR=0 ;; esac
+  if [ "$MACOS_MAJOR" -lt 15 ]; then
+    die "macOS $MACOS_VER found; macOS 15 or newer is required (the pinned opencv-python(-headless)==5.1.0.95 publishes macOS arm64 wheels only for macOS >= 15). Update macOS, then re-run."
   fi
 fi
 
-# Python >= 3.11 (requirements.lock was frozen on 3.13; the pinned numpy needs >= 3.12).
+# Python >= 3.12 (the pinned numpy==2.5.3 needs >= 3.12; requirements.lock was frozen on 3.13).
 PY_BASE=""
-for cand in "$PY_OVERRIDE" python3.13 python3.12 python3.11 python3; do
+for cand in "$PY_OVERRIDE" python3.13 python3.12 python3; do
   [ -n "$cand" ] || continue
   command -v "$cand" >/dev/null 2>&1 || continue
-  if "$cand" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then
+  if "$cand" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)' 2>/dev/null; then
     PY_BASE="$(command -v "$cand")"; break
   fi
 done
-[ -n "$PY_BASE" ] || die "Python >= 3.11 not found (python3.13 / python3.12 / python3.11 / python3). Install one, e.g.: brew install python@3.13"
+if [ -z "$PY_BASE" ]; then
+  [ -n "$PY_OVERRIDE" ] && say "note: --python/\$PYTHON '$PY_OVERRIDE' is missing or older than 3.12"
+  die "Python >= 3.12 not found (tried python3.13, python3.12, python3). Install it with:  brew install python@3.12 tesseract"
+fi
 PY_BASE_VER="$("$PY_BASE" -c 'import platform; print(platform.python_version())')"
 PY_BASE_ARCH="$("$PY_BASE" -c 'import platform; print(platform.machine())')"
 if [ "$NATIVE" = 1 ] && [ "$PY_BASE_ARCH" != "arm64" ]; then
@@ -78,10 +82,10 @@ command -v tesseract >/dev/null 2>&1 || die "tesseract not found on PATH. Instal
 say "tesseract: $(tesseract --version 2>&1 | head -n 1)"
 
 # ------------------------------------------------------------------------------- 2. venv
-LOCK_SHA="$("$PY_BASE" -c 'import hashlib,sys; print(hashlib.sha256(open("requirements.lock","rb").read()).hexdigest())')"
+LOCK_SHA="$("$PY_BASE" -c 'import hashlib; print(hashlib.sha256(open("requirements.lock","rb").read() + open("pyproject.toml","rb").read()).hexdigest())')"
 STAMP_WANT="$LOCK_SHA python-$PY_BASE_VER"
 if [ -x "$VENV/bin/python" ] && [ "$(cat "$VENV/.m3-stamp" 2>/dev/null || true)" = "$STAMP_WANT" ]; then
-  say "reusing $VENV (requirements.lock unchanged)"
+  say "reusing $VENV (requirements.lock and pyproject.toml unchanged)"
 else
   say "creating $VENV"
   rm -rf "$VENV"
@@ -164,7 +168,8 @@ fi
 step env "$PY" "$HELPER" env --out "$WORK/env.json" --label "$LABEL"
 
 CONFIGS=()
-while IFS= read -r c; do [ -n "$c" ] && CONFIGS+=("$c"); done < <("$PY" "$HELPER" engines configs/pipelines/baseline_*.yaml)
+while IFS= read -r c; do [ -n "$c" ] && CONFIGS+=("$c"); done < <("$PY" "$HELPER" engines configs/pipelines/baseline_*.yaml 2>"$WORK/skipped_configs.txt")
+if [ -s "$WORK/skipped_configs.txt" ]; then sed 's/^/[m3-bench] NOTE: /' "$WORK/skipped_configs.txt"; fi
 [ "${#CONFIGS[@]}" -gt 0 ] || die "no baseline config has an installed engine (see: $PY -m visrec.cli engines)"
 say "configs: ${CONFIGS[*]}"
 ENGINES=()

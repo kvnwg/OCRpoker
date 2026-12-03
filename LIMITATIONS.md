@@ -45,3 +45,38 @@ These describe the code at base `69373d3`. Nothing here is an accuracy claim.
 - **Authorization is not enforced.** Provenance and authorization fields for real captures are
   only proposed (DATASETS.md), and `visrec validate` does not check them yet.
 - **There is no CI.** Tests run only when someone invokes them.
+
+## Engine candidates
+
+Checked on 2026-12-03 against official PaddlePaddle sources only. No accuracy is claimed;
+benchmarking is a separate task.
+
+- **PP-OCRv5:** implemented as engine `ppocrv5` (`src/visrec/engines/ppocrv5.py`).
+  - It runs the official PaddlePaddle ONNX exports on onnxruntime, on the CPU.
+  - It needs no PaddlePaddle runtime and no new Python packages: `onnxruntime` and `pyclipper`
+    are already in `requirements.lock`.
+  - Weights: run `scripts/fetch_models.py`.
+  - **Known behaviour.** The recogniser misreads a wide field crop when the text fills only a
+    small part of it. On the clean synthetic render in `tests/unit/test_engines_pipeline.py`,
+    `line_mode: rec_only` read "Summit" as "cYumm t".
+  - The default `line_mode: det_rec` therefore follows PaddleOCR's own pipeline: it detects the
+    text lines inside the crop first, then recognises them.
+  - In `rec_only` mode, a blank crop yields a spurious character ('[') rather than nothing.
+- **PP-OCRv6: exists.**
+  - It was released in PaddleOCR v3.7.0, dated 2026-06-11
+    (https://github.com/PaddlePaddle/PaddleOCR/releases, README news entry "2026.06.11").
+  - The family is `PP-OCRv6_{tiny,small,medium}_{det,rec}`. The docs give `medium` as the
+    default (https://www.paddleocr.ai/latest/en/version3.x/pipeline_usage/OCR.html).
+  - **License:** Apache-2.0. The repo `LICENSE`
+    (https://github.com/PaddlePaddle/PaddleOCR/blob/main/LICENSE) and the Hugging Face card
+    metadata both say so.
+  - **ONNX:** official ONNX repos exist under the PaddlePaddle org, e.g.
+    https://huggingface.co/PaddlePaddle/PP-OCRv6_small_det_onnx and
+    https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx (Apache-2.0).
+    `rapidocr` 3.10.0 on PyPI bundles converted PP-OCRv6 small det/rec ONNX files as its default.
+  - **Caveats:**
+    - The sources disagree on language counts (48, 49 or 50) and on parameter counts.
+    - The docs state that the v6 metrics are measured on different evaluation sets from v5,
+      so the two are not comparable.
+    - The same `ppocrv5` pre- and post-processing has not been verified to work for v6.
+  - Not implemented here.

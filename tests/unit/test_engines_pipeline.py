@@ -3,7 +3,7 @@ import json
 import numpy as np
 import pytest
 
-from tests.conftest import needs_rapidocr, needs_tesseract
+from tests.conftest import needs_ppocrv5, needs_rapidocr, needs_tesseract
 from visrec.checkpoint import save_checkpoint, verify_checkpoint
 from visrec.data.synth.render import find_fonts, make_family, render
 from visrec.engines import create_engine
@@ -18,7 +18,8 @@ def _clean_screen(seed=0):
 
 @pytest.mark.engine
 @pytest.mark.parametrize("engine", [pytest.param("tesseract", marks=needs_tesseract),
-                                    pytest.param("rapidocr", marks=needs_rapidocr)])
+                                    pytest.param("rapidocr", marks=needs_rapidocr),
+                                    pytest.param("ppocrv5", marks=needs_ppocrv5)])
 def test_pipeline_reads_clean_render(engine):
     fam, scr = _clean_screen()
     cfg = PipelineConfig(name="t", screen_mode="rectified", engine={"name": engine}, min_confidence=0.0)

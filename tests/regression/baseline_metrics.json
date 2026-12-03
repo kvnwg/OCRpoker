@@ -1,0 +1,38 @@
+{
+ "baseline_tesseract@detect": {
+  "field_accuracy": 0.1084,
+  "raw_accuracy": 0.1325,
+  "coverage": 0.1446,
+  "confident_incorrect_rate": 0.0357,
+  "missing_rate": 0.494,
+  "record_accuracy": 0.0,
+  "engine_version": "tesseract-5.3.4"
+ },
+ "baseline_tesseract@oracle": {
+  "field_accuracy": 0.3313,
+  "raw_accuracy": 0.3675,
+  "coverage": 0.4096,
+  "confident_incorrect_rate": 0.0774,
+  "missing_rate": 0.2831,
+  "record_accuracy": 0.0,
+  "engine_version": "tesseract-5.3.4"
+ },
+ "baseline_rapidocr@detect": {
+  "field_accuracy": 0.2048,
+  "raw_accuracy": 0.2048,
+  "coverage": 0.3373,
+  "confident_incorrect_rate": 0.131,
+  "missing_rate": 0.488,
+  "record_accuracy": 0.0625,
+  "engine_version": "rapidocr-onnxruntime-1.2.3/PP-OCRv3"
+ },
+ "baseline_rapidocr@oracle": {
+  "field_accuracy": 0.3916,
+  "raw_accuracy": 0.3916,
+  "coverage": 0.5542,
+  "confident_incorrect_rate": 0.1607,
+  "missing_rate": 0.2289,
+  "record_accuracy": 0.0938,
+  "engine_version": "rapidocr-onnxruntime-1.2.3/PP-OCRv3"
+ }
+}

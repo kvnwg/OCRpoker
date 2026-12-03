@@ -185,14 +185,25 @@ def cmd_hashes(a: argparse.Namespace) -> int:
 
 # ------------------------------------------------------------------------------------------- engines
 def cmd_engines(a: argparse.Namespace) -> int:
-    from visrec.engines import available_engines
-    have = available_engines()
+    """Print the configs whose engine can be created here; explain each skipped one on stderr."""
+    from visrec.engines import EngineUnavailable, create_engine
     for c in a.configs:
         eng = (yaml.safe_load(Path(c).read_text()).get("engine") or {}).get("name")
-        if eng in have:
-            print(c)
-        else:
-            print(f"skip {c}: engine '{eng}' not installed", file=sys.stderr)
+        try:
+            create_engine(eng)
+        except EngineUnavailable as e:
+            if eng == "ppocrv5":
+                reason = ("PP-OCRv5 models not fetched (or hash mismatch); to include it run "
+                          "`.venv-m3/bin/python scripts/fetch_models.py` once, then re-run")
+            else:  # no absolute paths in reports (they can contain the user name)
+                reason = str(e).replace(str(ROOT), "<repo>").replace(str(Path.home()), "~")
+            print(f"skipped {c}: engine '{eng}' unavailable: {reason}", file=sys.stderr)
+            continue
+        except Exception as e:  # pragma: no cover - unknown engine name etc.
+            msg = str(e).replace(str(ROOT), "<repo>").replace(str(Path.home()), "~")
+            print(f"skipped {c}: engine '{eng}' failed to load: {msg}", file=sys.stderr)
+            continue
+        print(c)
     return 0
 
 
@@ -270,6 +281,8 @@ def cmd_summarize(a: argparse.Namespace) -> int:
         except json.JSONDecodeError:
             textdet.append({"engine": p.stem, "error": "unparseable output"})
     hashes = {p.stem: json.loads(p.read_text()) for p in sorted((work / "hashes").glob("*.json"))}
+    skipped = [l for l in ((work / "skipped_configs.txt").read_text().splitlines()
+               if (work / "skipped_configs.txt").exists() else []) if l.strip()]
     steps = st.get("steps", [])
     total_s = sum(s.get("wall_s") or 0 for s in steps)
     pk = [r["peak_rss_mb_incl_children"] for r in rows if isinstance(r["peak_rss_mb_incl_children"], (int, float))]
@@ -292,7 +305,7 @@ def cmd_summarize(a: argparse.Namespace) -> int:
         "results": rows, "textdet": textdet,
         "peak_rss_mb_max_over_runs": max(pk) if pk else None,
         "gpu_util": "not_measured", "ane_util": "not_measured",
-        "steps": steps, "total_wall_s": round(total_s, 1),
+        "skipped_configs": skipped, "steps": steps, "total_wall_s": round(total_s, 1),
     }
     report.mkdir(parents=True, exist_ok=True)
     _dump(summary, report / "summary.json")
@@ -353,6 +366,8 @@ def cmd_summarize(a: argparse.Namespace) -> int:
             L.append(f"| {t.get('engine')} | {t.get('split')} | {t.get('images')} | {_fmt(t.get('field_recall'))} "
                      f"| {_fmt(t.get('small_text_recall(<12px)'))} | {t.get('detections_per_image')} "
                      f"| {_fmt(lat.get('p50'), 1)} | {_fmt(lat.get('p95'), 1)} | {_fmt(lat.get('p99'), 1)} |")
+    if skipped:
+        L += ["", "### Skipped configs", ""] + [f"- {x}" for x in skipped]
     L += ["", "## Steps", "", "| step | wall s | status |", "|---|---|---|"]
     L += [f"| {s['name']} | {s.get('wall_s')} | {s.get('status')} |" for s in steps]
     L += ["", f"Local run directories (not committed; relative to `{work.as_posix()}/`): "
