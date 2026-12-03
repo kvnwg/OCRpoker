@@ -10,3 +10,29 @@ dist/
 /runs/
 !tests/regression/frozen/**
 .DS_Store
+# model weights, credentials and other artifacts that must never be committed
+# (enforced in CI by scripts/check_repo_hygiene.py)
+/models/
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.pdparams
+*.pdmodel
+*.bin
+*.h5
+*.tflite
+*.mlmodel
+*.mlpackage/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_dsa*
+id_ecdsa*
+id_ed25519*
+credentials*.json
