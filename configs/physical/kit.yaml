@@ -1,0 +1,76 @@
+# Physical-camera validation kit (see docs/PHYSICAL_TESTING.md).
+# The deck shows ONLY the project's own synthetic interface renders (data/synth/render.py).
+# Every number below is a protocol choice or a planning assumption, never a measurement.
+kit_id: pk1
+seed: 20261203              # seeds the interface families and every slide's values
+n_families: 24              # pf00..pf23; 6 are sealed as held-out (configs/physical/holdout.yaml)
+family_prefix: pf
+font_px_range: [16, 44]     # as data/synth/render.py, on the family's native canvas
+ring_frac: 0.07             # marker ring thickness / min(display width, height)
+tag_frac: 0.8               # tag side / ring thickness
+interval_s: 2.0             # timed playback: seconds per slide
+countdown_s: 5              # timed playback: countdown before the first slide
+autoplay_interval_s: 1.0    # still blocks, key A: autoplay for a screen recording (clean baseline)
+guard_s: 0.25               # video: frames this close to a slide change are never used
+frames_per_display: 3       # video: frames sampled per slide display, at phases 0.3/0.5/0.7
+
+# Owner-time ESTIMATES (assumptions, not measurements). Used only for the checklists.
+time_model:
+  seconds_per_photo: 3      # advance slide + press shutter (remote or volume button)
+  block_setup_min: 1.5      # move/re-aim the phone or change the lighting between blocks
+  video_setup_min: 1.5      # per video segment: frame the shot, start/stop recording
+  session_overhead_min: 20  # set up monitor + phone, open deck, import media to the Mac
+
+# Nominal conditions vocabulary
+#   distance: near (content fills ~85% of the frame width) | mid (~60%) | far (~35%)
+#   angle:    frontal (~0 deg) | oblique (~30 deg) | steep (~50 deg), camera yaw vs screen normal
+#   lighting: room_on | dark (room lights off, screen only) | glare (lamp reflected in the screen)
+#   support:  tripod | handheld;  motion (video): static | steady | walk | arc | shake
+blocks:
+  baseline:      {mode: still, slides_per_family: 3, twins: true,
+                  nominal: {distance: mid, angle: frontal, lighting: room_on, support: tripod},
+                  instructions: "Tripod, frontal, content ~60% of frame width, room lights on. Each slide is followed by its marker-free twin: photograph BOTH without moving the phone."}
+  near_frontal:  {mode: still, slides_per_family: 1, nominal: {distance: near, angle: frontal, lighting: room_on, support: tripod}}
+  near_oblique:  {mode: still, slides_per_family: 1, nominal: {distance: near, angle: oblique, lighting: room_on, support: tripod}}
+  near_steep:    {mode: still, slides_per_family: 1, nominal: {distance: near, angle: steep, lighting: room_on, support: tripod}}
+  mid_frontal:   {mode: still, slides_per_family: 1, nominal: {distance: mid, angle: frontal, lighting: room_on, support: tripod}}
+  mid_oblique:   {mode: still, slides_per_family: 1, nominal: {distance: mid, angle: oblique, lighting: room_on, support: tripod}}
+  mid_steep:     {mode: still, slides_per_family: 1, nominal: {distance: mid, angle: steep, lighting: room_on, support: tripod}}
+  far_frontal:   {mode: still, slides_per_family: 1, nominal: {distance: far, angle: frontal, lighting: room_on, support: tripod}}
+  far_oblique:   {mode: still, slides_per_family: 1, nominal: {distance: far, angle: oblique, lighting: room_on, support: tripod}}
+  far_steep:     {mode: still, slides_per_family: 1, nominal: {distance: far, angle: steep, lighting: room_on, support: tripod}}
+  mid_dark:      {mode: still, slides_per_family: 1, twins: true,
+                  nominal: {distance: mid, angle: frontal, lighting: dark, support: tripod},
+                  instructions: "Room lights OFF (screen is the only light). Photograph each slide AND its twin without moving the phone."}
+  mid_glare:     {mode: still, slides_per_family: 1,
+                  nominal: {distance: mid, angle: frontal, lighting: glare, support: tripod},
+                  instructions: "Place a desk lamp so its reflection is visible on the screen (not covering more than ~1/4 of it)."}
+  mid_handheld:  {mode: still, slides_per_family: 1,
+                  nominal: {distance: mid, angle: frontal, lighting: room_on, support: handheld},
+                  instructions: "No tripod: hold the phone by hand, re-aim for every photo."}
+  v_steady:      {mode: timed, slides_per_family: 4, nominal: {distance: mid, angle: frontal, lighting: room_on, support: handheld, motion: steady},
+                  instructions: "Handheld video, stand still, keep the whole frame (ring included) in view."}
+  v_walk:        {mode: timed, slides_per_family: 4, nominal: {distance: varied, angle: frontal, lighting: room_on, support: handheld, motion: walk},
+                  instructions: "Walk slowly towards and away from the screen (near <-> far) for the whole segment."}
+  v_arc:         {mode: timed, slides_per_family: 4, nominal: {distance: mid, angle: varied, lighting: room_on, support: handheld, motion: arc},
+                  instructions: "Walk a slow arc from ~50 deg left to ~50 deg right of the screen and back."}
+  v_dark:        {mode: timed, slides_per_family: 4, nominal: {distance: mid, angle: frontal, lighting: dark, support: handheld, motion: steady},
+                  instructions: "Room lights OFF. Handheld, stand still."}
+  v_shake:       {mode: timed, slides_per_family: 4, nominal: {distance: mid, angle: varied, lighting: room_on, support: handheld, motion: shake},
+                  instructions: "Deliberate motion: small shakes, tilts and quick re-framing; keep the screen mostly in view."}
+  long_run:      {mode: timed, slides_per_family: 4, min_duration_min: 65,
+                  nominal: {distance: mid, angle: frontal, lighting: room_on, support: tripod, motion: static},
+                  instructions: "Phone on a tripod, plugged in, Do Not Disturb on, 1080p 30 fps. Start recording, start playback, leave it running until the END card."}
+
+sessions:
+  S1: {deck_no: 1, families: all, title: "Stills: baseline + condition matrix",
+       blocks: [baseline, near_frontal, near_oblique, near_steep, mid_frontal, mid_oblique, mid_steep,
+                far_frontal, far_oblique, far_steep, mid_dark, mid_glare, mid_handheld]}
+  S2: {deck_no: 2, families: all, title: "Handheld video and motion",
+       blocks: [v_steady, v_walk, v_arc, v_dark, v_shake]}
+  S3: {deck_no: 3, families: all, title: "HELD-OUT replicate of S1 + S2 (different day)",
+       blocks: [baseline, near_frontal, near_oblique, near_steep, mid_frontal, mid_oblique, mid_steep,
+                far_frontal, far_oblique, far_steep, mid_dark, mid_glare, mid_handheld,
+                v_steady, v_walk, v_arc, v_dark, v_shake]}
+  S4: {deck_no: 4, families: dev, title: "Extended-duration video (>= 60 min)",
+       blocks: [long_run]}
