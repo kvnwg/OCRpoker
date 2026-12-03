@@ -25,11 +25,16 @@
 | name | branch | status |
 |---|---|---|
 | Bench - 1: Phase 1 baseline benchmark ($0) — session_01UoYu8oHUpvEvGoEsM7bVit | bench-1-phase1-baseline | working |
-| Docs - 1: core docs + pinned deps ($0) — session_01UoYu8qqQGS9RFdbMURkPLT | docs-1-project-docs | working |
+| Docs - 1: core docs + pinned deps ($0) | docs-1-project-docs | merged (PR 1), archived |
 
 ## Queued (not started, to conserve token budget)
 - Engines - 1: PP-OCRv5 via newer RapidOCR/ONNX adapter + benchmark ($0), after Bench - 1.
 - Camera - 1: Phase 2 preprocessing ablations from Bench - 1 hypotheses ($0), after Bench - 1.
+
+## Follow-ups (manager-level, unscheduled)
+- configs/ablation/ doesn't exist yet: Camera - 1 creates it.
+- Provenance/authorization manifest keys are documented but not enforced by `visrec validate`.
+- requirements.lock was frozen on Linux/Py3.13; regenerate on the M3.
 
 ## Open decisions for owner
 1. Create `main` from the foundation branch so worker PRs have a base? (until then PRs target the manager branch)
