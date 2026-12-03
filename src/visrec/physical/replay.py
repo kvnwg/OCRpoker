@@ -241,6 +241,12 @@ def replay_metrics(res: ReplayResult, scores: dict[int, tuple[int, int]] | None 
     scores = scores or {}
     n_proc = len(P)
     lat = [p.latency_ms for p in P]
+
+    def n_fields(p: Processed) -> int:
+        f = getattr(p.result, "fields", None)
+        return len(f) if f else 0
+    # latency per field: robust to the content mix (slides differ in their number of fields)
+    lpf = [(rel_t, p.latency_ms / n_fields(p)) for p in P if n_fields(p) for rel_t in [p.t_video - res.t0_video]]
     stale = [(p.start - p.arrival) * 1000.0 for p in P]
     e2e = [(p.end - p.arrival) * 1000.0 for p in P]
     errors = [p for p in P if p.error]
@@ -279,6 +285,7 @@ def replay_metrics(res: ReplayResult, scores: dict[int, tuple[int, int]] | None 
         rss = [p.rss_mb for p in Pw if p.rss_mb is not None]
         wins.append({"window": w, "t_from_s": lo, "t_to_s": min(hi, T), "frames_arrived_est": arrived,
                      "frames_processed": len(Pw), "latency_ms": percentiles(p.latency_ms for p in Pw),
+                     "latency_per_field_ms_p50": percentiles(p.latency_ms / n_fields(p) for p in Pw if n_fields(p))["p50"],
                      "staleness_p95_ms": percentiles((p.start - p.arrival) * 1000 for p in Pw)["p95"],
                      "fields_scored": nf, "error_rate": round(1 - nk / nf, 4) if nf else None,
                      "exceptions": sum(1 for p in Pw if p.error),
@@ -294,6 +301,7 @@ def replay_metrics(res: ReplayResult, scores: dict[int, tuple[int, int]] | None 
     err_w = [(w["t_from_s"], w["error_rate"]) for w in wins if w["error_rate"] is not None]
     out["stability"] = {
         "latency_ms_slope_per_10min": slope([rel(p) for p in P], lat),
+        "latency_per_field_ms_slope_per_10min": slope([x[0] for x in lpf], [x[1] for x in lpf]),
         "latency_p50_first_last_window": [wins[0]["latency_ms"]["p50"], wins[-1]["latency_ms"]["p50"]],
         "rss_mb_slope_per_10min": slope(t_rss, rss_all),
         "rss_mb_first_last_window": [wins[0]["rss_mb_mean"], wins[-1]["rss_mb_mean"]],

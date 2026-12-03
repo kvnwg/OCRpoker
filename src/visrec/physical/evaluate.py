@@ -499,6 +499,9 @@ def _replay_videos(ds: Dataset, ingest: dict[str, Any], deck: dict[str, Any] | N
         if rel not in allowed_videos:
             out[name] = {"status": "no development frames from this video: not replayed"}
             continue
+        if deck is None:
+            out[name] = {"status": "deck not found (pass --deck): replay needs its layouts and schedule"}
+            continue
         truth = _FrameTruth(ds, deck, vr, holdout, session, guard, allow_test)
         recs: dict[int, Any] = {}
 
@@ -649,7 +652,8 @@ def summary_markdown(s: dict[str, Any]) -> str:
                   f"- field accuracy on processed, scored frames: {_pct(m['field_accuracy_processed'])} "
                   f"({m['scored_frames']} frames)",
                   f"- exceptions {m['exceptions']} {m['exception_examples']} · crashed {bool(m['crashed'])}",
-                  f"- drift: latency {st['latency_ms_slope_per_10min']} ms/10 min, RSS {st['rss_mb_slope_per_10min']} MB/10 min, "
+                  f"- drift: latency {st['latency_ms_slope_per_10min']} ms/10 min (per field "
+                  f"{st['latency_per_field_ms_slope_per_10min']}), RSS {st['rss_mb_slope_per_10min']} MB/10 min, "
                   f"error rate {st['error_rate_slope_per_10min']} /10 min",
                   f"- camera connection stability: {m['camera_connection_stability']}", "",
                   f"| window | t (s) | processed | latency p50/p95/p99 ms | error rate | exceptions | RSS mean/max MB |",

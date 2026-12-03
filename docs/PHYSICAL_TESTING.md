@@ -214,9 +214,11 @@ p50/p95/p99 per stage, CPU time and utilisation, peak RSS. Added for this track:
   frames, exceptions, crash flag. Default geometry: marker quads from ingest (`--replay-screen oracle`,
   measures the recognition stage); `--replay-screen detect` runs the natural pipeline;
   `--replay virtual` is a deterministic simulated clock with real processing times;
-- **stability** over long recordings, per 10-minute window: latency p50/p95/p99, error rate,
-  exceptions, RSS mean/max; drift as least-squares slopes of latency and RSS (per 10 min) and of the
-  error rate, only when the recording spans ≥ 2 windows; peak and over-time memory/CPU samples;
+- **stability** over long recordings, per 10-minute window: latency p50/p95/p99 and per field,
+  error rate, exceptions, RSS mean/max; drift as least-squares slopes of latency, latency per field
+  (robust to which slides a window happened to contain) and RSS (per 10 min) and of the error rate,
+  only when the recording spans ≥ 2 windows; peak and over-time memory/CPU samples. S4 cycles the
+  same 72 slides (144 s per cycle), so every 10-minute window shows the same content mix;
 - **camera connection stability: not applicable** (offline; live camera input is out of scope).
 
 GPU / Neural Engine use is not measured (LIMITATIONS.md). Reports state the hardware; M3 numbers and
