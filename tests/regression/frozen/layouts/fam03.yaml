@@ -1,0 +1,54 @@
+layout_id: fam03
+canvas:
+  width: 1280
+  height: 800
+fields:
+- name: f00_integer
+  bbox:
+  - 0.05703
+  - 0.27
+  - 0.24141
+  - 0.30875
+  kind: integer
+  required: true
+- name: f01_percent
+  bbox:
+  - 0.29063
+  - 0.27
+  - 0.475
+  - 0.315
+  kind: percent
+  required: true
+- name: f02_currency
+  bbox:
+  - 0.75781
+  - 0.27
+  - 0.94219
+  - 0.33125
+  kind: currency
+  charset: "0123456789,.-\xA3"
+  required: true
+- name: f03_time
+  bbox:
+  - 0.05703
+  - 0.7
+  - 0.24141
+  - 0.735
+  kind: time
+  required: true
+- name: f04_time
+  bbox:
+  - 0.29063
+  - 0.7
+  - 0.475
+  - 0.76
+  kind: time
+  required: true
+- name: f05_percent
+  bbox:
+  - 0.52422
+  - 0.7
+  - 0.70859
+  - 0.75625
+  kind: percent
+  required: true

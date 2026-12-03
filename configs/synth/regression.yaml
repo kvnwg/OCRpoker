@@ -1,0 +1,84 @@
+# Small fixed synthetic set used to build the FROZEN regression benchmark
+# (tests/regression/frozen). Regenerating it is an explicit, reviewed step.
+seed: 777
+n_families: 4
+sessions_per_family: 2
+frames_per_session: 4
+font_px_range:
+- 14
+- 44
+visibility_threshold: 0.98
+write_clean: false
+camera:
+  out_sizes:
+  - - 1280
+    - 960
+  - - 1024
+    - 768
+  screen_frac:
+  - 0.5
+  - 0.92
+  yaw:
+  - -35
+  - 35
+  pitch:
+  - -25
+  - 25
+  roll:
+  - -8
+  - 8
+  offset:
+  - -0.06
+  - 0.06
+  frame_jitter:
+    yaw: 1.5
+    pitch: 1.5
+    roll: 0.8
+    screen_frac: 0.02
+    offset: 0.008
+  moire:
+    p: 0.5
+    strength:
+    - 0.2
+    - 0.9
+  glare:
+    p: 0.4
+    n:
+    - 1
+    - 2
+    sigma:
+    - 0.05
+    - 0.25
+    intensity:
+    - 0.15
+    - 0.7
+  lens_k1:
+  - -0.12
+  - 0.12
+  motion:
+    p: 0.4
+    length:
+    - 1
+    - 10
+  defocus:
+    p: 0.3
+    radius:
+    - 0.5
+    - 2.5
+  gain:
+  - 0.6
+  - 1.5
+  gamma:
+  - 0.8
+  - 1.25
+  wb:
+  - 0.8
+  - 1.2
+  noise_sigma:
+  - 0.5
+  - 7
+  jpeg_quality:
+  - 40
+  - 95
+  occlusion:
+    p: 0.15

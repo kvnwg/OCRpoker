@@ -1,0 +1,14 @@
+# Phase-1 baseline: NO preprocessing ops. Only what is required to run:
+# screen localisation + perspective rectification + field crop + engine + validation.
+# Ops may be added only via a promotion recorded in configs/promotions.yaml.
+name: baseline_rapidocr
+screen_mode: detect
+detector: {max_side: 960, min_area_frac: 0.08}
+lens_intrinsics: null
+frame_ops: []
+screen_ops: []
+field_ops: []
+field_crop_pad: 0.0
+engine: {name: rapidocr, params: {enforce_charset: false}}
+min_confidence: 0.5     # provisional; to be replaced by a val-selected threshold
+calibrator: null

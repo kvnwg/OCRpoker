@@ -1,0 +1,3 @@
+# Ledger of preprocessing/model changes promoted into default pipelines.
+# Each entry must cite the ablation run directory and the held-out evidence.
+promotions: []

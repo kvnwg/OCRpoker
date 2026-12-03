@@ -1,0 +1,10 @@
+# Training-time augmentation for field crops (used once fine-tuning is justified).
+- {op: perspective, p: 0.5, max_shift: [0.0, 0.05]}
+- {op: motion_blur, p: 0.3, length: [1, 6], angle: [0, 180]}
+- {op: defocus, p: 0.3, radius: [0.5, 2.0]}
+- {op: exposure, p: 0.5, gain: [0.6, 1.4], gamma: [0.8, 1.25]}
+- {op: white_balance, p: 0.3, b: [0.85, 1.15], g: [0.9, 1.1], r: [0.85, 1.15]}
+- {op: glare, p: 0.2, u: [0.0, 1.0], v: [0.0, 1.0], sigma: [0.2, 0.6], intensity: [0.1, 0.5]}
+- {op: downscale, p: 0.3, factor: [1.2, 3.0]}
+- {op: noise, p: 0.5, sigma: [0.5, 6.0], shot: [0.0, 0.1]}
+- {op: jpeg, p: 0.5, quality: [35, 95]}

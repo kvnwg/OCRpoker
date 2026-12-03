@@ -1,0 +1,37 @@
+layout_id: fam01
+canvas:
+  width: 1280
+  height: 800
+fields:
+- name: f00_time
+  bbox:
+  - 0.07578
+  - 0.21
+  - 0.45625
+  - 0.2525
+  kind: time
+  required: true
+- name: f01_text
+  bbox:
+  - 0.07578
+  - 0.49625
+  - 0.45625
+  - 0.55
+  kind: text
+  required: true
+- name: f02_text
+  bbox:
+  - 0.54297
+  - 0.49625
+  - 0.92344
+  - 0.5675
+  kind: text
+  required: true
+- name: f03_decimal
+  bbox:
+  - 0.54297
+  - 0.7825
+  - 0.92344
+  - 0.83625
+  kind: decimal
+  required: true

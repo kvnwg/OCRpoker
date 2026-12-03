@@ -1,0 +1,339 @@
+[
+ {
+  "family_id": "fam00",
+  "canvas": [
+   1600,
+   1000
+  ],
+  "theme": "contrast",
+  "caption_font": "LiberationSans-Bold.ttf",
+  "value_font": "LiberationSans-Regular.ttf",
+  "font_sha": {
+   "LiberationSans-Bold.ttf": "3973aa5054fb467d",
+   "LiberationSans-Regular.ttf": "4659bc0c58c5028d"
+  },
+  "fields": [
+   {
+    "name": "f00_currency",
+    "kind": "currency",
+    "font_px": 27,
+    "align": "right",
+    "fmt": {
+     "sep": true,
+     "symbol": "",
+     "decimals": 2,
+     "seconds": false,
+     "max_digits": 3
+    }
+   },
+   {
+    "name": "f01_percent",
+    "kind": "percent",
+    "font_px": 29,
+    "align": "right",
+    "fmt": {
+     "sep": true,
+     "symbol": "",
+     "decimals": 2,
+     "seconds": false,
+     "max_digits": 5
+    }
+   },
+   {
+    "name": "f02_percent",
+    "kind": "percent",
+    "font_px": 19,
+    "align": "right",
+    "fmt": {
+     "sep": true,
+     "symbol": "",
+     "decimals": 1,
+     "seconds": true,
+     "max_digits": 4
+    }
+   },
+   {
+    "name": "f03_percent",
+    "kind": "percent",
+    "font_px": 22,
+    "align": "left",
+    "fmt": {
+     "sep": true,
+     "symbol": "",
+     "decimals": 1,
+     "seconds": true,
+     "max_digits": 4
+    }
+   },
+   {
+    "name": "f04_decimal",
+    "kind": "decimal",
+    "font_px": 21,
+    "align": "right",
+    "fmt": {
+     "sep": true,
+     "symbol": "",
+     "decimals": 1,
+     "seconds": true,
+     "max_digits": 6
+    }
+   }
+  ]
+ },
+ {
+  "family_id": "fam01",
+  "canvas": [
+   1280,
+   800
+  ],
+  "theme": "green",
+  "caption_font": "JetBrainsMono-Regular.ttf",
+  "value_font": "LiberationSans-Bold.ttf",
+  "font_sha": {
+   "JetBrainsMono-Regular.ttf": "bb03b32b13f66bb7",
+   "LiberationSans-Bold.ttf": "3973aa5054fb467d"
+  },
+  "fields": [
+   {
+    "name": "f00_time",
+    "kind": "time",
+    "font_px": 23,
+    "align": "left",
+    "fmt": {
+     "sep": true,
+     "symbol": "\u20ac",
+     "decimals": 1,
+     "seconds": false,
+     "max_digits": 7
+    }
+   },
+   {
+    "name": "f01_text",
+    "kind": "text",
+    "font_px": 29,
+    "align": "left",
+    "fmt": {
+     "sep": true,
+     "symbol": "\u20ac",
+     "decimals": 1,
+     "seconds": true,
+     "max_digits": 6
+    }
+   },
+   {
+    "name": "f02_text",
+    "kind": "text",
+    "font_px": 38,
+    "align": "left",
+    "fmt": {
+     "sep": true,
+     "symbol": "\u20ac",
+     "decimals": 2,
+     "seconds": false,
+     "max_digits": 4
+    }
+   },
+   {
+    "name": "f03_decimal",
+    "kind": "decimal",
+    "font_px": 29,
+    "align": "right",
+    "fmt": {
+     "sep": true,
+     "symbol": "\u20ac",
+     "decimals": 1,
+     "seconds": true,
+     "max_digits": 3
+    }
+   }
+  ]
+ },
+ {
+  "family_id": "fam02",
+  "canvas": [
+   1366,
+   768
+  ],
+  "theme": "green",
+  "caption_font": "FreeMono.ttf",
+  "value_font": "DejaVuSerif.ttf",
+  "font_sha": {
+   "FreeMono.ttf": "9691040d4d89266d",
+   "DejaVuSerif.ttf": "8f2c103bfa3fd5de"
+  },
+  "fields": [
+   {
+    "name": "f00_decimal",
+    "kind": "decimal",
+    "font_px": 44,
+    "align": "left",
+    "fmt": {
+     "sep": true,
+     "symbol": "\u00a3",
+     "decimals": 1,
+     "seconds": true,
+     "max_digits": 4
+    }
+   },
+   {
+    "name": "f01_text",
+    "kind": "text",
+    "font_px": 27,
+    "align": "right",
+    "fmt": {
+     "sep": true,
+     "symbol": "\u00a3",
+     "decimals": 1,
+     "seconds": false,
+     "max_digits": 4
+    }
+   },
+   {
+    "name": "f02_text",
+    "kind": "text",
+    "font_px": 36,
+    "align": "left",
+    "fmt": {
+     "sep": true,
+     "symbol": "\u00a3",
+     "decimals": 1,
+     "seconds": false,
+     "max_digits": 6
+    }
+   },
+   {
+    "name": "f03_text",
+    "kind": "text",
+    "font_px": 33,
+    "align": "left",
+    "fmt": {
+     "sep": true,
+     "symbol": "\u00a3",
+     "decimals": 2,
+     "seconds": true,
+     "max_digits": 5
+    }
+   },
+   {
+    "name": "f04_decimal",
+    "kind": "decimal",
+    "font_px": 36,
+    "align": "left",
+    "fmt": {
+     "sep": true,
+     "symbol": "\u00a3",
+     "decimals": 2,
+     "seconds": true,
+     "max_digits": 3
+    }
+   },
+   {
+    "name": "f05_time",
+    "kind": "time",
+    "font_px": 45,
+    "align": "left",
+    "fmt": {
+     "sep": true,
+     "symbol": "\u00a3",
+     "decimals": 1,
+     "seconds": false,
+     "max_digits": 7
+    }
+   }
+  ]
+ },
+ {
+  "family_id": "fam03",
+  "canvas": [
+   1280,
+   800
+  ],
+  "theme": "green",
+  "caption_font": "JetBrainsMono-Bold.ttf",
+  "value_font": "JetBrainsMono-Regular.ttf",
+  "font_sha": {
+   "JetBrainsMono-Bold.ttf": "587fe1c01c3c1a8c",
+   "JetBrainsMono-Regular.ttf": "bb03b32b13f66bb7"
+  },
+  "fields": [
+   {
+    "name": "f00_integer",
+    "kind": "integer",
+    "font_px": 21,
+    "align": "left",
+    "fmt": {
+     "sep": true,
+     "symbol": "\u00a3",
+     "decimals": 1,
+     "seconds": true,
+     "max_digits": 8
+    }
+   },
+   {
+    "name": "f01_percent",
+    "kind": "percent",
+    "font_px": 24,
+    "align": "left",
+    "fmt": {
+     "sep": true,
+     "symbol": "\u00a3",
+     "decimals": 1,
+     "seconds": true,
+     "max_digits": 8
+    }
+   },
+   {
+    "name": "f02_currency",
+    "kind": "currency",
+    "font_px": 33,
+    "align": "right",
+    "fmt": {
+     "sep": true,
+     "symbol": "\u00a3",
+     "decimals": 2,
+     "seconds": false,
+     "max_digits": 4
+    }
+   },
+   {
+    "name": "f03_time",
+    "kind": "time",
+    "font_px": 19,
+    "align": "right",
+    "fmt": {
+     "sep": true,
+     "symbol": "\u00a3",
+     "decimals": 2,
+     "seconds": true,
+     "max_digits": 4
+    }
+   },
+   {
+    "name": "f04_time",
+    "kind": "time",
+    "font_px": 32,
+    "align": "right",
+    "fmt": {
+     "sep": true,
+     "symbol": "\u00a3",
+     "decimals": 1,
+     "seconds": true,
+     "max_digits": 7
+    }
+   },
+   {
+    "name": "f05_percent",
+    "kind": "percent",
+    "font_px": 30,
+    "align": "left",
+    "fmt": {
+     "sep": true,
+     "symbol": "\u00a3",
+     "decimals": 1,
+     "seconds": false,
+     "max_digits": 6
+    }
+   }
+  ]
+ }
+]

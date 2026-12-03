@@ -1,0 +1,46 @@
+layout_id: fam00
+canvas:
+  width: 1600
+  height: 1000
+fields:
+- name: f00_currency
+  bbox:
+  - 0.06313
+  - 0.27
+  - 0.31312
+  - 0.31
+  kind: currency
+  charset: 0123456789,.-
+  required: true
+- name: f01_percent
+  bbox:
+  - 0.37438
+  - 0.27
+  - 0.62438
+  - 0.313
+  kind: percent
+  required: true
+- name: f02_percent
+  bbox:
+  - 0.68563
+  - 0.27
+  - 0.93563
+  - 0.298
+  kind: percent
+  required: true
+- name: f03_percent
+  bbox:
+  - 0.37438
+  - 0.7
+  - 0.62438
+  - 0.733
+  kind: percent
+  required: true
+- name: f04_decimal
+  bbox:
+  - 0.68563
+  - 0.7
+  - 0.93563
+  - 0.731
+  kind: decimal
+  required: true

@@ -1,0 +1,28 @@
+# MANAGER state (read this first; keep it short)
+
+## Standing rules (from owner)
+- Manager steers workers; workers do heavy work on their own branch + PR; manager merges.
+- Owner decides: money, baseline/gate changes, irreversible actions, outside platforms/permissions, scope.
+- Budget: $0. Token cap ~500k for the whole project (not machine-enforced; manager tracks qualitatively).
+- One task per worker. Name: "<Track> - <N>: <what> (<cost>)". Workers report to @parent, don't merge.
+- Effort: max for core algorithms/experiment design, high for coding, medium for write-ups.
+- Directive: "OCRPoker — Master R&D Directive" (phases 0–6), summarised in CLAUDE.md hard rules.
+
+## Status (2026-12-03)
+- Phase 0 foundation: code + 70 unit tests + frozen regression set committed on
+  `claude/lucid-dijkstra-ag7gip` (manager). Regression baseline metrics NOT yet recorded.
+- No real camera data yet. All results so far are synthetic smoke runs only.
+- Observed (smoke, 3 images, not a benchmark): Tesseract fails on light-on-dark moiré text
+  that is legible to humans; clean renders read 100%. Needs proper Phase 1 run.
+
+## Workers
+| name | branch | status |
+|---|---|---|
+| (see list below once started) | | |
+
+## Open decisions for owner
+1. Create `main` from the foundation branch so worker PRs have a base? (until then PRs target the manager branch)
+2. Add GitHub Actions CI (free tier minutes) for the merge gate?
+3. Repo is PUBLIC — intended?
+4. Apple Vision benchmark needs the owner's Mac (cannot run in Linux cloud).
+5. Real, authorized physical-camera captures needed before any promotion claim.

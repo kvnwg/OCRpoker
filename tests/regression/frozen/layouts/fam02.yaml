@@ -1,0 +1,53 @@
+layout_id: fam02
+canvas:
+  width: 1366
+  height: 768
+fields:
+- name: f00_decimal
+  bbox:
+  - 0.06296
+  - 0.26693
+  - 0.31332
+  - 0.35286
+  kind: decimal
+  required: true
+- name: f01_text
+  bbox:
+  - 0.37482
+  - 0.26693
+  - 0.62518
+  - 0.31901
+  kind: text
+  required: true
+- name: f02_text
+  bbox:
+  - 0.68668
+  - 0.26693
+  - 0.93704
+  - 0.33724
+  kind: text
+  required: true
+- name: f03_text
+  bbox:
+  - 0.06296
+  - 0.69531
+  - 0.31332
+  - 0.75911
+  kind: text
+  required: true
+- name: f04_decimal
+  bbox:
+  - 0.37482
+  - 0.69531
+  - 0.62518
+  - 0.76562
+  kind: decimal
+  required: true
+- name: f05_time
+  bbox:
+  - 0.68668
+  - 0.69531
+  - 0.93704
+  - 0.78255
+  kind: time
+  required: true
