@@ -4,9 +4,12 @@ Standalone, offline, camera-based OCR research system (package `visrec`).
 Read `MANAGER.md` (state + rules) first if you are the manager session.
 
 ## Hard rules
-- Offline research only. No live screen/camera capture loops, no integration with
-  running applications, no gameplay or strategy features. Recognition code stays
-  application-agnostic: interfaces are described by layout YAML files, never by code branches.
+- Scope is defined in docs/TESTING_SCOPE.md (tracks T1-T6, including live iPhone camera
+  acquisition against the project's synthetic fixtures / a generic controlled simulator).
+  Out of scope: layouts or recognition tuned to poker-table interfaces, screen capture of
+  other applications, and any integration with gameplay or strategy systems.
+  Recognition code stays application-agnostic: interfaces are described by layout YAML
+  files, never by code branches. Data-permission checks live in dataset management.
 - Never fabricate or estimate a measurement. Every number in docs must come from a run
   directory produced by `visrec` (cite it). Label synthetic results as SYNTHETIC.
 - Never modify held-out test data or splits to improve results. Develop on `val`;
