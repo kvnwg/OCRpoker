@@ -34,7 +34,8 @@
 | Engines - 1: PP-OCRv5 adapter ($0) — session_01UoYu8qbFUdFkDkbeKVUyzp | engines-1-ppocrv5 | PR #2 ready, waiting for CI |
 | Infra - 1: CI + hygiene ($0) — session_01UoYu8p4dwjq27UsCfHFFXX | infra-1-ci | working |
 | Mac - 1: native M3 benchmark script ($0) — session_01UoYu8rXF999dqGtGZ2tUwK | mac-1-m3-benchmark | working (v2_portable sized 12x8x8) |
-| Field - 1: physical-camera protocol + display-and-capture kit ($0) — session_01UoYu8quEx7Ltr11RrCXDUB | field-1-physical-testing | working |
+| Field - 1: physical-camera protocol + display-and-capture kit ($0) — session_01UoYu8quEx7Ltr11RrCXDUB | field-1-physical-testing | working (+pilot P0, synth calibration) |
+| Field - 2: live acquisition harness ($0) — session_01UoYu8sTrH7e4LgWyr5a6PP | field-2-live-acquisition | working |
 
 ## Queued
 - Camera - 1: Phase 2 preprocessing ablations from Bench - 1 hypotheses ($0), after Bench - 1.
@@ -45,10 +46,12 @@
 - Provenance/authorization manifest keys are documented but not enforced by `visrec validate`.
 - requirements.lock was frozen on Linux/Py3.13; regenerate on the M3.
 
-## Scope line (stated to owner once, 2026-12-03; not to be re-argued)
-- Not built: live camera capture loops; collection/benchmarks of commercial poker-client
-  footage; any integration with the owner's poker bot projects (pokerscribe). Offline engine
-  work on our own synthetic screens and physical captures of them continues.
+## Scope (settled 2026-12-03; see docs/TESTING_SCOPE.md; do not re-argue)
+- In scope: T1-T6 incl. live iPhone acquisition vs synthetic fixtures / generic controlled simulator.
+- Out of scope (tooling limitation): layouts/recognition tuned to poker-table interfaces;
+  integration with gameplay/strategy systems.
+- Owner's working rules: no attributing intentions; separate facts from assumptions; state
+  limitations once, concisely; keep working.
 
 ## Phase 1 headline (SYNTHETIC, Linux; PR #4)
 - Field acc val detect/oracle/clean: Tesseract 0.037/0.214/0.834; RapidOCR 0.053/0.176/0.679.
