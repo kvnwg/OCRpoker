@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import shutil
+import sys
 
 import cv2
 import numpy as np
@@ -25,6 +26,7 @@ class TesseractEngine(OCREngine):
         self.psm, self.oem, self.lang = psm, oem, lang
         self.use_charset = use_charset
         self.extra_config = extra_config
+        self.n_engine_errors = 0  # crops on which the tesseract binary failed (see recognize_line)
 
     def version(self) -> str:
         return f"tesseract-{self._pt.get_tesseract_version()}"
@@ -39,8 +41,16 @@ class TesseractEngine(OCREngine):
 
     def recognize_line(self, crop: np.ndarray, charset: str = "") -> list[Candidate]:
         rgb = cv2.cvtColor(crop, cv2.COLOR_BGR2RGB) if crop.ndim == 3 else crop
-        data = self._pt.image_to_data(rgb, lang=self.lang, config=self._config(charset),
-                                      output_type=self._pt.Output.DICT)
+        try:
+            data = self._pt.image_to_data(rgb, lang=self.lang, config=self._config(charset),
+                                          output_type=self._pt.Output.DICT)
+        except self._pt.TesseractError as e:
+            # The tesseract binary can abort on rare crops (observed: SIGFPE, return code -8, in
+            # Phase 2). One crop must not abort a whole run: report "nothing recognised", so the
+            # field is NOT_DETECTED (never accepted), and count it.
+            self.n_engine_errors += 1
+            print(f"[tesseract] engine error {e.status} on crop {crop.shape}: field not detected", file=sys.stderr)
+            return []
         words, confs = [], []
         for txt, conf in zip(data["text"], data["conf"]):
             conf = float(conf)
