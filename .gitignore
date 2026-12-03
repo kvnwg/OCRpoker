@@ -6,7 +6,7 @@ build/
 dist/
 .venv/
 # generated data and experiment output (never commit datasets or runs)
-data/
-runs/
+/data/
+/runs/
 !tests/regression/frozen/**
 .DS_Store
