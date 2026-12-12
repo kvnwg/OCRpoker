@@ -281,3 +281,25 @@ The stricter gate roughly halves confident-incorrect, at a cost in coverage and 
    - the histogram calibrator is untested.
 5. **Tesseract 5.3.4 SIGFPE** on rare crops: an upstream bug. Check a newer Tesseract before relying
    on it.
+
+## 2026-12-12 · E003 · Promotion P001: PP-OCRv5 `field_crop_pad` 0.1 (SYNTHETIC evidence)
+
+- **Decision:** the owner accepted E002's single recommendation.
+  - `configs/pipelines/baseline_ppocrv5.yaml`: `field_crop_pad` 0.0 → 0.1.
+  - Fingerprint `f60dce511dd5` → `00cee383b2f5`.
+  - Recorded as P001 in `configs/promotions.yaml`.
+- **Evidence:** E002. The change passed val, test_id and test_ood in both detect and oracle mode, with
+  every CI lower bound > 0 and confident-incorrect within budget.
+  - Detect: val +0.1262 [+0.0598, +0.1826], test_id +0.0875 [+0.0408, +0.1394], test_ood +0.0883
+    [+0.0485, +0.1325] (`runs/20261203-203823_ablation_phase2_ppocrv5_detect`).
+  - The promoted config equals that run's `+field_crop_pad(0.1)` variant (fingerprint `390daf9f32c1`)
+    except for its name.
+- **Effects:**
+  - The PP-OCRv5 baseline rows in BENCHMARKS.md Phase 2 describe the pre-promotion config
+    (`f60dce511dd5`).
+  - `scripts/m3_benchmark.sh` now runs the promoted config whenever the PP-OCRv5 models are present.
+  - The regression baseline (Tesseract and RapidOCR only) is unaffected.
+- **Caveat:** SYNTHETIC only. Acceptance still requires held-out physical captures of the project's
+  fixtures (`docs/TESTING_SCOPE.md`).
+- **Follow-up:** the E002 combination ablation (`moire_suppress` on top of the promoted base), under a
+  new pre-registration.
