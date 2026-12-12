@@ -54,13 +54,27 @@ class PlattCalibrator(Calibrator):
         y = np.asarray(correct, float)
         w = np.array([1.0, 0.0])
         X = np.stack([x, np.ones_like(x)], axis=1)
-        for _ in range(iters):  # Newton-Raphson on L2-regularised log-loss
-            p = 1 / (1 + np.exp(-(X @ w)))
+
+        def loss(v: np.ndarray) -> float:  # L2-regularised log-loss, overflow-free
+            z = X @ v
+            return float(np.sum(np.logaddexp(0.0, z) - y * z) + 0.5 * l2 * (v @ v))
+
+        f = loss(w)
+        for _ in range(iters):  # Newton-Raphson with a backtracking (Armijo) line search
+            p = np.exp(-np.logaddexp(0.0, -(X @ w)))
             g = X.T @ (p - y) + l2 * w
             H = (X * (p * (1 - p))[:, None]).T @ X + l2 * np.eye(2)
             step = np.linalg.solve(H, g)
-            w -= step
-            if np.abs(step).max() < 1e-8:
+            # A full Newton step can overshoot and diverge (seen on PP-OCRv5 scores in Phase 2:
+            # a = 2.2e6); halve it until the loss decreases sufficiently.
+            t = 1.0
+            while t > 1e-12 and loss(w - t * step) > f - 1e-4 * t * float(g @ step):
+                t *= 0.5
+            if t <= 1e-12:
+                break
+            w = w - t * step
+            f = loss(w)
+            if np.abs(t * step).max() < 1e-8:
                 break
         return cls(float(w[0]), float(w[1]))
 

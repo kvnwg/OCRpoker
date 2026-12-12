@@ -60,3 +60,16 @@ def test_checkpoint_immutable_and_verified(tmp_path):
     art.write_text("tampered")
     with pytest.raises(ValueError):
         verify_checkpoint(tmp_path / "ck")
+
+
+@needs_tesseract
+def test_tesseract_engine_error_means_not_detected(monkeypatch):
+    """A tesseract abort on one crop (Phase 2: SIGFPE, rc -8) yields no candidates, not a crashed run."""
+    eng = create_engine("tesseract")
+
+    def boom(*a, **k):
+        raise eng._pt.TesseractError(-8, "")
+
+    monkeypatch.setattr(eng._pt, "image_to_data", boom)
+    assert eng.recognize_line(np.full((20, 60, 3), 255, np.uint8), "0123456789") == []
+    assert eng.n_engine_errors == 1

@@ -91,3 +91,20 @@ def test_categorize():
     assert categorize(_row("a", readable=False, accepted=True, correct=False)) == "hallucination"
     assert categorize(_row("a", accepted=False, correct=False, raw_correct=True)) == "correct_rejected"
     assert categorize(_row("a", accepted=False, correct=False, status="not_detected")) == "missing"
+
+
+def test_platt_fit_converges_when_full_newton_step_overshoots():
+    """Phase 2: PP-OCRv5 train scores (mostly > 0.9, 56% correct) made the undamped Newton fit
+    diverge (a = 2.2e6). Scores concentrated near 1 with a weak score/correctness link reproduce it."""
+    rng = np.random.default_rng(0)
+    raw = np.clip(1 - rng.gamma(0.6, 0.04, 900), 0.05, 0.9999)
+    correct = (rng.random(900) < 0.3 + 0.5 * raw).astype(float)
+    cal = PlattCalibrator.fit(raw, correct)
+    assert 0 < cal.a < 50 and abs(cal.b) < 50
+    probs = cal.transform_many(raw)
+    assert np.all((probs > 0) & (probs < 1))
+    # same answer as before on well-conditioned data (the line search accepts full Newton steps)
+    raw2 = rng.uniform(0.05, 0.95, 800)
+    y2 = (rng.random(800) < raw2 ** 2).astype(float)
+    c2 = PlattCalibrator.fit(raw2, y2)
+    assert 1.0 < c2.a < 3.0

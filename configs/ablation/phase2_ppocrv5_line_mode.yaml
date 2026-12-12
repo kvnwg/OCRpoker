@@ -1,0 +1,22 @@
+# Phase 2, stage 1 - ENGINE-PARAMETER comparison (not preprocessing; reported separately):
+# PP-OCRv5 line_mode det_rec (baseline) vs rec_only. SYNTHETIC data (data/v2).
+# PRE-REGISTERED with the same criteria and two-stage rule as phase2_ppocrv5.yaml
+# (stage 2 = phase2_ppocrv5_line_mode_detect.yaml, only if rec_only passes val here).
+#   visrec ablate data/v2 --ablation configs/ablation/phase2_ppocrv5_line_mode.yaml
+base: configs/pipelines/baseline_ppocrv5.yaml   # unmodified (line_mode det_rec)
+screen_mode: oracle
+input_mode: camera
+selection_split: val
+confirm_splits: [test_id, test_ood]
+criteria:
+  min_ci_lo: 0.0
+  max_confident_incorrect_increase: 0.005
+  max_p95_latency_increase_ms: 150
+variants:
+  - name: "+line_mode=rec_only"
+    hypothesis: >-
+      Engine parameter: in det_rec the text detector must first find a line inside the field crop;
+      on small, blurred or low-contrast crops it can find nothing (`missing`) or split the value.
+      rec_only runs the recogniser on the whole crop (as the RapidOCR adapter does); expect delta
+      field acc > 0 and lower latency. Risk: margins and neighbouring text are read too.
+    set: {engine: {name: ppocrv5, params: {enforce_charset: false, line_mode: rec_only}}}

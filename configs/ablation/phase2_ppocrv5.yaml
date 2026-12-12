@@ -1,0 +1,86 @@
+# Phase 2, stage 1 - single-modification preprocessing ablation: PP-OCRv5 mobile, line_mode det_rec (detector + recogniser). SYNTHETIC data (data/v2).
+# PRE-REGISTERED: criteria, variants and the two-stage design were fixed and committed before any
+# ablation ran (see configs/ablation/README.md and git history). Never edit after seeing results.
+#   visrec ablate data/v2 --ablation configs/ablation/phase2_ppocrv5.yaml
+# Stage 1 (this file): screen_mode oracle = ground-truth screen quad, isolating preprocessing from
+#   screen detection. Every variant = unmodified baseline + ONE modification, applied to the field
+#   crop right before recognition. Selection on val; `visrec ablate` runs test_id + test_ood only for
+#   variants that pass val.
+# Stage 2 (phase2_ppocrv5_detect.yaml): the variants that pass val here, unchanged, with
+#   screen_mode detect and the same criteria; not run if none pass.
+base: configs/pipelines/baseline_ppocrv5.yaml   # unmodified
+screen_mode: oracle
+input_mode: camera
+selection_split: val
+confirm_splits: [test_id, test_ood]
+criteria:                                 # fixed by the Phase 2 task before any run
+  min_ci_lo: 0.0                          # session-clustered bootstrap 95% CI of delta field acc: lower bound > 0
+  max_confident_incorrect_increase: 0.005 # absolute increase allowed, over all labelled fields
+  max_p95_latency_increase_ms: 150        # end-to-end per frame, this 4-vCPU Linux container
+variants:
+  # ---- H1 (E001 bottleneck 3: small text, <8 px fields read 0.000 under detect/oracle)
+  - name: "+rescale_height(32)"
+    hypothesis: >-
+      H1: resampling every field crop to a fixed 32 px crop height (cubic up, area down, max 6x) puts
+      glyphs at a scale the recogniser reads better; expect delta field acc > 0, mostly in the <12 px
+      buckets. Risk: downscaling tall crops (crop height = 1.5x font px) loses detail.
+    field_ops_append: [{op: rescale_height, height: 32}]
+  - name: "+rescale_height(48)"
+    hypothesis: >-
+      H1: as rescale_height(32) with a 48 px target (less downscaling of large text, more upscaling
+      of small text); expect delta > 0, mostly in the <12 px buckets.
+    field_ops_append: [{op: rescale_height, height: 48}]
+  # ---- H2 (bottleneck 4: motion_blur / defocus tags error 0.80-0.95 under oracle)
+  - name: "+unsharp"
+    hypothesis: >-
+      H2: unsharp mask (sigma 1.5 px, amount 1.0) on the field crop restores edge contrast lost to
+      motion blur and defocus; expect delta > 0 concentrated on motion_blur/defocus-tagged frames.
+      Risk: amplifies sensor noise, moire and JPEG ringing.
+    field_ops_append: [{op: unsharp, sigma: 1.5, amount: 1.0}]
+  # ---- H3 (contrast / polarity; `missing` is the top failure category under oracle)
+  - name: "+normalize_polarity"
+    hypothesis: >-
+      H3: invert light-on-dark crops (Otsu minority class = text) so the engine always sees dark text
+      on a light background; 6 of the 8 synthetic themes are light-on-dark; expect delta > 0, largest
+      for Tesseract. Risk: wrong polarity decision on low-contrast or glare crops.
+    field_ops_append: [{op: normalize_polarity}]
+  - name: "+clahe"
+    hypothesis: >-
+      H3: CLAHE (clip 2.0, 8x8 tiles, L channel) on the field crop raises local text contrast reduced
+      by glare, exposure and white balance; expect delta > 0 on glare/exposure-tagged frames.
+      Risk: noise amplification on small crops.
+    field_ops_append: [{op: clahe, clip_limit: 2.0, tile: 8}]
+  - name: "+binarize_adaptive"
+    hypothesis: >-
+      H3: Gaussian adaptive threshold (block 31, C 10) removes residual illumination gradients and
+      noise; expect delta > 0 for Tesseract (binarisation-sensitive). Risk: without a polarity step
+      light-on-dark text loses its glyphs; neural recognisers may lose information (expect <= 0 there).
+    field_ops_append: [{op: binarize_adaptive, block: 31, c: 10}]
+  # ---- H4 (moire and heavy_jpeg tags error 0.77-0.82 under oracle)
+  - name: "+moire_suppress"
+    hypothesis: >-
+      H4: Gaussian low-pass (sigma 1.0 px) on the field crop attenuates display-grid aliasing (moire)
+      and JPEG block noise; expect delta > 0 on moire/heavy_jpeg-tagged frames. Risk: blurs small text.
+    field_ops_append: [{op: moire_suppress, sigma: 1.0}]
+  - name: "+median"
+    hypothesis: >-
+      H4: 3x3 median filter removes impulsive noise and moire speckle while keeping step edges; expect
+      delta > 0 on moire/heavy_jpeg/noisy frames. Risk: erodes thin strokes of small text.
+    field_ops_append: [{op: median, k: 3}]
+  # ---- H5 (bottleneck 2: mis-registered field crops; lens distortion is not undistorted)
+  - name: "+field_crop_pad(0.1)"
+    hypothesis: >-
+      H5: enlarge each field box by 10% of its width/height on every side so glyphs displaced by lens
+      distortion or quad error stay inside the crop; expect fewer `missing`, delta > 0.
+      Risk: neighbouring caption text enters the crop.
+    set: {field_crop_pad: 0.1}
+  - name: "+field_crop_pad(0.2)"
+    hypothesis: >-
+      H5: as field_crop_pad(0.1) with 20%; larger capture margin, larger risk of neighbouring text.
+    set: {field_crop_pad: 0.2}
+  # ---- crop-edge padding
+  - name: "+pad"
+    hypothesis: >-
+      Replicate-border padding (15% of crop height) of the field crop: recognisers degrade when
+      glyphs touch the crop edge; expect a small delta > 0, mostly Tesseract.
+    field_ops_append: [{op: pad, frac: 0.15}]
