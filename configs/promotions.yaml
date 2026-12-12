@@ -1,3 +1,24 @@
 # Ledger of preprocessing/model changes promoted into default pipelines.
 # Each entry must cite the ablation run directory and the held-out evidence.
-promotions: []
+promotions:
+  - id: P001
+    date: 2026-12-12
+    pipeline: configs/pipelines/baseline_ppocrv5.yaml
+    change: "field_crop_pad: 0.0 -> 0.1"     # H5: enlarge each field box by 10% per side
+    fingerprint_before: f60dce511dd5
+    fingerprint_after: 00cee383b2f5
+    approved: owner, 2026-12-12, accepting the RESEARCH_LOG E002 recommendation (entry E003)
+    protocol: configs/ablation/README.md (pre-registered in 5e1ae6e); RESEARCH_LOG.md E002
+    data: data/v2 from configs/synth/v2_portable.yaml (SYNTHETIC), default splits (splits.json b2906305...)
+    evidence:   # delta field accuracy [95% session-clustered bootstrap CI]; confident-incorrect base -> promoted
+      detect:   # deployed mode; stage-2 variant fingerprint 390daf9f32c1 (same config, variant name)
+        run: runs/20261203-203823_ablation_phase2_ppocrv5_detect
+        val:      {delta: +0.1262, ci: [+0.0598, +0.1826], confident_incorrect: [0.0821, 0.0448]}
+        test_id:  {delta: +0.0875, ci: [+0.0408, +0.1394], confident_incorrect: [0.0659, 0.0557]}
+        test_ood: {delta: +0.0883, ci: [+0.0485, +0.1325], confident_incorrect: [0.0557, 0.0566]}
+      oracle:   # stage-1 variant fingerprint 8d38d293dbef
+        run: runs/20261203-200821_ablation_phase2_ppocrv5
+        val:      {delta: +0.0885, ci: [+0.0420, +0.1516], confident_incorrect: [0.1343, 0.1045]}
+        test_id:  {delta: +0.0961, ci: [+0.0614, +0.1339], confident_incorrect: [0.0929, 0.0743]}
+        test_ood: {delta: +0.1138, ci: [+0.0622, +0.1700], confident_incorrect: [0.1201, 0.0889]}
+    caveat: SYNTHETIC evidence only; acceptance requires held-out physical captures (docs/TESTING_SCOPE.md)
